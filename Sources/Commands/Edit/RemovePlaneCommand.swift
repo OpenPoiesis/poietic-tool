@@ -31,7 +31,7 @@ extension PoieticTool {
                 return
             }
 
-            var toRemove: [PlaneID] = []
+            var toRemove: [CompositeVersionID] = []
             
             for ref in references {
                 let plane = try session.plane(ref)

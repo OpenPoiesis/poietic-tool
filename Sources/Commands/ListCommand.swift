@@ -82,7 +82,7 @@ extension PoieticTool {
                 return
             }
         }
-        func listObjects(_ world: World, in plane: DesignPlane) throws {
+        func listObjects(_ world: World, in plane: CompositeVersion) throws {
             let type: ObjectType?
             
             if let typeName  {
@@ -97,7 +97,7 @@ extension PoieticTool {
                 type = nil
             }
             
-            let snapshots: [ObjectSnapshot]
+            let snapshots: [ObjectVersion]
             if let type {
                 snapshots = plane.filter(type: type)
             }
@@ -123,7 +123,7 @@ extension PoieticTool {
     }
 }
 
-func listAll(_ snapshots: [ObjectSnapshot], in plane: DesignPlane) {
+func listAll(_ snapshots: [ObjectVersion], in plane: CompositeVersion) {
     let sorted = snapshots.sorted { left, right in
         left.snapshotID.rawValue < right.snapshotID.rawValue
     }
@@ -170,7 +170,7 @@ func listAll(_ snapshots: [ObjectSnapshot], in plane: DesignPlane) {
     }
 }
 
-func listNames(_ snapshots: [ObjectSnapshot]) {
+func listNames(_ snapshots: [ObjectVersion]) {
     let names: [String] = snapshots.compactMap { $0.name }
         .sorted { $0.lexicographicallyPrecedes($1)}
     
@@ -179,7 +179,7 @@ func listNames(_ snapshots: [ObjectSnapshot]) {
     }
 }
 
-func listFormulas(_ snapshots: [ObjectSnapshot]) {
+func listFormulas(_ snapshots: [ObjectVersion]) {
     var result: [String: String] = [:]
     
     for object in snapshots {
@@ -202,7 +202,7 @@ func listFormulas(_ snapshots: [ObjectSnapshot]) {
     }
 }
 
-func listPseudoEquations(_ plane: DesignPlane, world: World) throws (ToolError) {
+func listPseudoEquations(_ plane: CompositeVersion, world: World) throws (ToolError) {
     // TODO: Add stocks
     do {
         try world.run(schedule: PlanSchedule.self)
@@ -236,7 +236,7 @@ func listPseudoEquations(_ plane: DesignPlane, world: World) throws (ToolError) 
     }
 }
 
-func listGraphicalFunctions(_ plane: some Plane) {
+func listGraphicalFunctions(_ plane: some CompositeContent) {
     var result: [String: [Point]?] = [:]
     
     for object in plane.snapshots {

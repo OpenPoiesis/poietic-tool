@@ -25,14 +25,14 @@ func printIssues(_ world: World) {
     guard let plane = world.plane else { return }
     printIssues(world.issues, plane: plane)
 }
-func printIssues(_ issues: [ObjectID:[Issue]], plane: some Plane) {
+func printIssues(_ issues: [ObjectID:[Issue]], plane: some CompositeContent) {
     errorPrint("DESIGN ISSUES:")
     for (objectID, objectIssues) in issues {
         printObjectIssues(objectID, issues: objectIssues, plane: plane)
     }
 }
 
-func printObjectIssues(_ objectID: ObjectID, issues: [Issue], plane: some Plane) {
+func printObjectIssues(_ objectID: ObjectID, issues: [Issue], plane: some CompositeContent) {
     /*
      [1234] Stock (ProductionRate):
      error: Cycle detected in flow network
@@ -53,8 +53,6 @@ func printObjectIssues(_ objectID: ObjectID, issues: [Issue], plane: some Plane)
         topology = ""
     case .edge(let origin, let target):
         topology = "[\(origin) → \(target)]"
-    case .orderedSet(let owner, _):
-        topology = "[\(owner),...]"
     }
     
     errorPrint(identity + name + topology + ":")
@@ -67,7 +65,7 @@ func printObjectIssues(_ objectID: ObjectID, issues: [Issue], plane: some Plane)
         errorPrint(indent + line)
     }
 }
-func printDesignIssues(_ issues: [Issue], plane: some Plane) {
+func printDesignIssues(_ issues: [Issue], plane: some CompositeContent) {
     errorPrint("[design]")
     
     for issue in issues {
@@ -78,7 +76,7 @@ func printDesignIssues(_ issues: [Issue], plane: some Plane) {
     }
 }
 
-func printValidationResult(_ result: PlaneValidationResult, in plane: some Plane) {
+func printValidationResult(_ result: PlaneValidationResult, in plane: some CompositeContent) {
     printDesignIssues(result.violationsAsIssues(), plane: plane)
     printIssues(result.objectIssues(), plane: plane)
 }

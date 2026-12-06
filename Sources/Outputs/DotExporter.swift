@@ -56,7 +56,7 @@ public class DotExporter {
     }
     
     /// Export nodes and edges into the output.
-    public func export(_ plane: some Plane) throws  {
+    public func export(_ plane: some CompositeContent) throws  {
         var output: String = ""
         let formatter = DotFormatter(name: name, type: .directed)
 
@@ -107,7 +107,7 @@ public class DotExporter {
         }
     }
     
-    public func format(graph: some Plane, node: ObjectSnapshot) -> [String:String] {
+    public func format(graph: some CompositeContent, node: ObjectVersion) -> [String:String] {
         var combined: [String:String] = [:]
         
         for style in style?.nodeStyles ?? [] {
@@ -123,7 +123,7 @@ public class DotExporter {
         return combined
     }
 
-    public func format(graph: some Plane, edge: ObjectSnapshot) -> [String:String] {
+    public func format(graph: some CompositeContent, edge: ObjectVersion) -> [String:String] {
         var combined: [String:String] = [:]
         
         for style in style?.edgeStyles ?? [] {

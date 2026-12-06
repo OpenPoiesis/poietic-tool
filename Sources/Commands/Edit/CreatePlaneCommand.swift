@@ -63,10 +63,10 @@ Note: Plane with requested IDs can not be --forced to be replaced. Remove the pl
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
             let design = session.design
-            let requestedID: PlaneID?
+            let requestedID: CompositeVersionID?
             let createdRef: String
 
-            let original: DesignPlane?
+            let original: CompositeVersion?
             if let derivingRef {
                 original = try session.plane(derivingRef)
             }
@@ -74,7 +74,7 @@ Note: Plane with requested IDs can not be --forced to be replaced. Remove the pl
                 original = nil
             }
 
-            if let ref = requestedRef, let planeID = PlaneID(ref) {
+            if let ref = requestedRef, let planeID = CompositeVersionID(ref) {
                 guard !session.design.containsPlane(planeID)
                 else {
                     throw ToolError.planeExists(planeID.stringValue)

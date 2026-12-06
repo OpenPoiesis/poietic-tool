@@ -20,7 +20,7 @@ extension PoieticTool {
 
         mutating func run() throws {
             let session = try DesignSession(location: options.designLocation)
-            let plane: DesignPlane?
+            let plane: CompositeVersion?
             if session.design.isEmpty {
                 plane = nil
             }

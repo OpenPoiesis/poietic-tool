@@ -57,7 +57,7 @@ extension PoieticTool {
             let session = try DesignSession(location: globalOptions.designLocation)
             let trans = try session.createTransaction(deriving: options.deriveRef)
 
-            var objects: [TransientObject] = []
+            var objects: [ObjectDraft] = []
             
             for ref in references {
                 guard let object = trans.object(stringReference: ref) else {
@@ -73,8 +73,8 @@ extension PoieticTool {
     }
 }
 
-func align(objects: [TransientObject], mode: AlignmentMode, spacing: Double) {
-    let items: [(TransientObject, Point)] = objects.compactMap {
+func align(objects: [ObjectDraft], mode: AlignmentMode, spacing: Double) {
+    let items: [(ObjectDraft, Point)] = objects.compactMap {
         if let position = $0.position {
             ($0, position)
         }

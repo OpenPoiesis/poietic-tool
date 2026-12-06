@@ -44,7 +44,7 @@ extension PoieticTool {
             let session = try DesignSession(location: globalOptions.designLocation)
             let trans = try session.createTransaction(deriving: options.deriveRef)
 
-            var objects: [TransientObject] = []
+            var objects: [ObjectDraft] = []
             if references.isEmpty {
                 for object in trans.snapshots {
                     if object.attributes["position"] != nil

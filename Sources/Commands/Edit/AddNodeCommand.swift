@@ -44,7 +44,7 @@ poietic edit add FlowRate name=expenses formula=50
                 throw ToolError.unknownObjectType(typeName)
             }
 
-            let object: TransientObject
+            let object: ObjectDraft
             
             switch type.topologyType {
             case .unstructured:

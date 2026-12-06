@@ -248,7 +248,7 @@ func parseValueAssignment(_ assignment: String) -> (String, String)? {
     return (String(split[0]), String(split[1]))
 }
 
-func setAttributeFromString(object: TransientObject,
+func setAttributeFromString(object: ObjectDraft,
                             attribute attributeName: String,
                             string: String) throws (ToolError)
 {

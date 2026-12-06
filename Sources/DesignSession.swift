@@ -85,7 +85,7 @@ class DesignSession {
     
     /// Plane we are working with.
     ///
-    var plane: DesignPlane? { world.plane }
+    var plane: CompositeVersion? { world.plane }
     
     /// Current transaction
     ///
@@ -159,9 +159,9 @@ class DesignSession {
     ///
     /// Use this method to get a plane by user-provided reference.
     ///
-    func plane(_ reference: String? = nil) throws (ToolError) -> DesignPlane {
+    func plane(_ reference: String? = nil) throws (ToolError) -> CompositeVersion {
         if let reference {
-            if let id = PlaneID(reference), let plane = design.plane(id) {
+            if let id = CompositeVersionID(reference), let plane = design.plane(id) {
                 return plane
             }
             else if let plane = design.plane(name: reference){
@@ -189,7 +189,7 @@ class DesignSession {
     /// See ``plane(_:)`` for more information about reference rules.
     ///
     @discardableResult
-    func setPlane(_ reference: String? = nil) throws (ToolError) -> DesignPlane {
+    func setPlane(_ reference: String? = nil) throws (ToolError) -> CompositeVersion {
         let plane = try plane(reference)
         self.world.setPlane(plane)
         return plane
@@ -224,7 +224,7 @@ class DesignSession {
         return _createTransaction(deriving: nil)
     }
 
-    private func _createTransaction(deriving original: DesignPlane?) -> TransientPlane {
+    private func _createTransaction(deriving original: CompositeVersion?) -> TransientPlane {
         precondition(transaction == nil) // This is our programming problem, not throwing.
         let trans = design.createPlane(deriving: original)
         self.transaction = trans

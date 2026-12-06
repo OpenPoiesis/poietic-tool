@@ -41,7 +41,7 @@ extension PoieticTool {
     }
 }
 
-func printObjectAsText(_ object: ObjectSnapshot, debug: Bool) {
+func printObjectAsText(_ object: ObjectVersion, debug: Bool) {
     var items: [(String?, String?)] = [
         ("Type", "\(object.type.name)"),
         ("Object ID", "\(object.objectID)"),
