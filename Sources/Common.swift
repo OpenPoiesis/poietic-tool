@@ -32,7 +32,7 @@ enum ToolError: Error, CustomStringConvertible {
     case designIssues([ObjectID:[Issue]])
     case brokenStructuralIntegrity(StructuralIntegrityError)
 
-    case validationFailed(PlaneValidationResult)
+    case validationFailed(CompositeValidationResult)
     
     // Simulation errors
     case unknownVariables([String])

@@ -19,7 +19,7 @@ extension PoieticTool {
 
         mutating func run() throws {
             let session = try DesignSession(location: options.designLocation)
-            try session.setPlane(planeReference)
+            try session.setVersion(planeReference)
             let world = session.world
             
             try world.run(schedule: PlanSchedule.self)

@@ -28,24 +28,24 @@ extension PoieticTool {
 
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
-            let plane = try session.setPlane(planeReference)
+            let composite = try session.setVersion(planeReference)
 
             let extractor = DesignExtractor()
             let snapshots: [RawSnapshot]
             if references.isEmpty {
-                snapshots = plane.snapshots.map {
+                snapshots = composite.objects.map {
                     extractor.extract($0)
                 }
             }
             else {
                 var validIDs: [ObjectID] = []
                 for ref in references {
-                    guard let snapshot = plane.object(stringReference: ref) else {
+                    guard let snapshot = composite.object(stringReference: ref) else {
                         throw ToolError.unknownObject(ref)
                     }
                     validIDs.append(snapshot.objectID)
                 }
-                snapshots = extractor.extractPruning(objects: validIDs, plane: plane)
+                snapshots = extractor.extractPruning(objects: validIDs, composite: composite)
             }
 
             let rawDesign = extractor.extractStub(session.design)

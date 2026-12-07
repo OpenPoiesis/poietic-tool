@@ -31,10 +31,10 @@ extension PoieticTool {
             let count = design.undoList.count + design.redoList.count
 
             for plane in design.undoList {
-                design.removePlane(plane)
+                design.removeCompositeVersion(plane)
             }
             for plane in design.redoList {
-                design.removePlane(plane)
+                design.removeCompositeVersion(plane)
             }
 
             try session.save()

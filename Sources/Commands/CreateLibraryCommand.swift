@@ -76,7 +76,7 @@ func createLibraryItem(fromDesignAt location: String) throws -> DesignLibraryIte
 
     let session = try DesignSession(url: actualURL)
 
-    guard let plane = session.design.currentPlane else {
+    guard let plane = session.design.currentVersion else {
         throw ToolError.planeRequired
     }
 

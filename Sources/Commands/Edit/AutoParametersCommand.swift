@@ -35,7 +35,7 @@ extension PoieticTool {
 
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
-            try session.setPlane(options.deriveRef)
+            try session.setVersion(options.deriveRef)
             let trans = try session.createTransaction(deriving: options.deriveRef)
             let world = session.world
             

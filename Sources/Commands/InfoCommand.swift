@@ -25,7 +25,7 @@ extension PoieticTool {
                 plane = nil
             }
             else {
-                plane = try session.setPlane(planeReference)
+                plane = try session.setVersion(planeReference)
             }
             
             var items: [(String?, String?)] = []
@@ -46,14 +46,14 @@ extension PoieticTool {
             
             items += [
                 (nil, nil),
-                ("Total snapshots", "\(session.design.objectSnapshots.count)"),
+                ("Total snapshots", "\(session.design.objectVersions.count)"),
 
                 (nil, nil),
-                ("Total planes", "\(session.design.planes.count)"),
+                ("Total planes", "\(session.design.versions.count)"),
                 ("History planes", "\(session.design.versionHistory.count)"),
                 ("Undoable planes", "\(session.design.undoList.count)"),
                 ("Redoable planes", "\(session.design.redoList.count)"),
-                ("Named planes", "\(session.design.namedPlanes.count)"),
+                ("Named planes", "\(session.design.namedComposites.count)"),
             ]
             
             if let plane {
@@ -61,7 +61,7 @@ extension PoieticTool {
                 items += [
                     (nil, nil),
                     ("Plane", "\(plane.id)"),
-                    ("All snapshots", "\(plane.snapshots.count)"),
+                    ("All snapshots", "\(plane.objects.count)"),
                     ("Nodes", "\(plane.nodeKeys)"),
                     ("Edges", "\(plane.edgeKeys)"),
                     ("Unstructured", "\(unstructuredCount)"),

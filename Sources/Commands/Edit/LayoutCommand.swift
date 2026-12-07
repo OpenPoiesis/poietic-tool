@@ -46,7 +46,7 @@ extension PoieticTool {
 
             var objects: [ObjectDraft] = []
             if references.isEmpty {
-                for object in trans.snapshots {
+                for object in trans.objects {
                     if object.attributes["position"] != nil
                         || object.type.hasTrait(DiagramDomain.Traits.DiagramBlock)
                     {

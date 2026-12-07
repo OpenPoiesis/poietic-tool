@@ -22,17 +22,17 @@ func infoPrint(_ string: String) {
 }
 
 func printIssues(_ world: World) {
-    guard let plane = world.plane else { return }
-    printIssues(world.issues, plane: plane)
+    guard let version = world.version else { return }
+    printIssues(world.issues, version: version)
 }
-func printIssues(_ issues: [ObjectID:[Issue]], plane: some CompositeContent) {
+func printIssues(_ issues: [ObjectID:[Issue]], version: some CompositeContent) {
     errorPrint("DESIGN ISSUES:")
     for (objectID, objectIssues) in issues {
-        printObjectIssues(objectID, issues: objectIssues, plane: plane)
+        printObjectIssues(objectID, issues: objectIssues, version: version)
     }
 }
 
-func printObjectIssues(_ objectID: ObjectID, issues: [Issue], plane: some CompositeContent) {
+func printObjectIssues(_ objectID: ObjectID, issues: [Issue], version: some CompositeContent) {
     /*
      [1234] Stock (ProductionRate):
      error: Cycle detected in flow network
@@ -43,7 +43,7 @@ func printObjectIssues(_ objectID: ObjectID, issues: [Issue], plane: some Compos
      error: Negative flow rate not allowed
      warning: Flow rate exceeds capacity limits
      */
-    guard let object = plane[objectID] else { return }
+    guard let object = version[objectID] else { return }
     let identity = "[\(objectID)] \(object.type.name)"
     let name: String = object.name.map { " (\($0))" } ?? ""
     let topology: String
@@ -65,7 +65,7 @@ func printObjectIssues(_ objectID: ObjectID, issues: [Issue], plane: some Compos
         errorPrint(indent + line)
     }
 }
-func printDesignIssues(_ issues: [Issue], plane: some CompositeContent) {
+func printDesignIssues(_ issues: [Issue], version: some CompositeContent) {
     errorPrint("[design]")
     
     for issue in issues {
@@ -76,8 +76,8 @@ func printDesignIssues(_ issues: [Issue], plane: some CompositeContent) {
     }
 }
 
-func printValidationResult(_ result: PlaneValidationResult, in plane: some CompositeContent) {
-    printDesignIssues(result.violationsAsIssues(), plane: plane)
-    printIssues(result.objectIssues(), plane: plane)
+func printValidationResult(_ result: CompositeValidationResult, in version: some CompositeContent) {
+    printDesignIssues(result.violationsAsIssues(), version: version)
+    printIssues(result.objectIssues(), version: version)
 }
 

@@ -68,14 +68,14 @@ Note: Plane with requested IDs can not be --forced to be replaced. Remove the pl
 
             let original: CompositeVersion?
             if let derivingRef {
-                original = try session.plane(derivingRef)
+                original = try session.version(derivingRef)
             }
             else {
                 original = nil
             }
 
             if let ref = requestedRef, let planeID = CompositeVersionID(ref) {
-                guard !session.design.containsPlane(planeID)
+                guard !session.design.contains(version: planeID)
                 else {
                     throw ToolError.planeExists(planeID.stringValue)
                 }
@@ -85,20 +85,20 @@ Note: Plane with requested IDs can not be --forced to be replaced. Remove the pl
                 requestedID = nil
             }
             if let name {
-                guard design.plane(name: name) == nil || force else {
+                guard design.namedCompositeVersion(name: name) == nil || force else {
                     throw ToolError.planeExists(name)
                 }
-                let plane = design.createPlane(deriving: original)
+                let plane = design.createVersion(deriving: original)
                 try design.accept(plane, replacingName: name)
                 createdRef = name
             }
             else if let requestedID {
-                let plane = design.createPlane(deriving: original, id: requestedID)
+                let plane = design.createVersion(deriving: original, id: requestedID)
                 try design.accept(plane, appendHistory: appendHistory)
                 createdRef = requestedID.stringValue
             }
             else {
-                let plane = design.createPlane(deriving: original)
+                let plane = design.createVersion(deriving: original)
                 try design.accept(plane, appendHistory: appendHistory)
                 createdRef = plane.id.stringValue
             }

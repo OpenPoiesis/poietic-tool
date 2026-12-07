@@ -56,14 +56,14 @@ public class DotExporter {
     }
     
     /// Export nodes and edges into the output.
-    public func export(_ plane: some CompositeContent) throws  {
+    public func export(_ composite: some CompositeContent) throws  {
         var output: String = ""
         let formatter = DotFormatter(name: name, type: .directed)
 
         output = formatter.header()
         
-        for nodeID in plane.nodeKeys {
-            guard let node = plane[nodeID] else { continue }
+        for nodeID in composite.nodeKeys {
+            guard let node = composite[nodeID] else { continue }
             let label: String
             
             if let attribute = labelAttribute {
@@ -81,15 +81,15 @@ public class DotExporter {
                 label = nodeID.stringValue
             }
 
-            var attributes = format(graph: plane, node: node)
+            var attributes = format(graph: composite, node: node)
             attributes["label"] = label
 
             let id = "\(nodeID)"
             output += formatter.node(id, attributes: attributes)
         }
 
-        for edge in plane.edges {
-            let attributes = format(graph: plane, edge: edge.object)
+        for edge in composite.edges {
+            let attributes = format(graph: composite, edge: edge.object)
             // TODO: Edge label
             // attributes["label"] = edge.type.name
             output += formatter.edge(from:"\(edge.origin)",

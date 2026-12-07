@@ -83,9 +83,9 @@ class DesignSession {
         }
     }
     
-    /// Plane we are working with.
+    /// Composite we are working with.
     ///
-    var plane: CompositeVersion? { world.plane }
+    var composite: CompositeVersion? { world.version }
     
     /// Current transaction
     ///
@@ -120,8 +120,8 @@ class DesignSession {
             }
         }
         self.design = useDesign
-        if let plane = self.design.currentPlane {
-            self.world = World(plane: plane)
+        if let composite = self.design.currentVersion {
+            self.world = World(version: composite)
         }
         else {
             self.world = World(design: self.design)
@@ -159,24 +159,24 @@ class DesignSession {
     ///
     /// Use this method to get a plane by user-provided reference.
     ///
-    func plane(_ reference: String? = nil) throws (ToolError) -> CompositeVersion {
+    func version(_ reference: String? = nil) throws (ToolError) -> CompositeVersion {
         if let reference {
-            if let id = CompositeVersionID(reference), let plane = design.plane(id) {
-                return plane
+            if let id = CompositeVersionID(reference), let version = design.version(id) {
+                return version
             }
-            else if let plane = design.plane(name: reference){
-                return plane
+            else if let version = design.namedCompositeVersion(name: reference){
+                return version
             }
             else {
                 throw .unknownPlane(reference)
             }
         }
         else {
-            if let plane = design.currentPlane {
-                return plane
+            if let version = design.currentVersion {
+                return version
             }
-            else if design.planes.count == 1, let plane = design.planes.first {
-                return plane
+            else if design.versions.count == 1, let version = design.versions.first {
+                return version
             }
             else {
                 throw .planeRequired
@@ -189,10 +189,10 @@ class DesignSession {
     /// See ``plane(_:)`` for more information about reference rules.
     ///
     @discardableResult
-    func setPlane(_ reference: String? = nil) throws (ToolError) -> CompositeVersion {
-        let plane = try plane(reference)
-        self.world.setPlane(plane)
-        return plane
+    func setVersion(_ reference: String? = nil) throws (ToolError) -> CompositeVersion {
+        let version = try version(reference)
+        self.world.setVersion(version)
+        return version
     }
     
     /// Create a new transaction deriving a plane with given reference.
@@ -212,7 +212,7 @@ class DesignSession {
     /// - SeeAlso: ``createTransaction()``
     ///
     func createTransaction(deriving reference: String?) throws (ToolError) -> TransientPlane {
-        let original = try plane(reference)
+        let original = try version(reference)
         return _createTransaction(deriving: original)
     }
 
@@ -226,7 +226,7 @@ class DesignSession {
 
     private func _createTransaction(deriving original: CompositeVersion?) -> TransientPlane {
         precondition(transaction == nil) // This is our programming problem, not throwing.
-        let trans = design.createPlane(deriving: original)
+        let trans = design.createVersion(deriving: original)
         self.transaction = trans
         return trans
     }

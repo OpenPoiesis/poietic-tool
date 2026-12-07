@@ -45,7 +45,7 @@ extension PoieticTool {
 
         mutating func run() throws {
             let session = try DesignSession(location: options.designLocation)
-            try session.setPlane(planeRef)
+            try session.setVersion(planeRef)
             let world = session.world
             
             guard let testURL = URL(string: output) else {

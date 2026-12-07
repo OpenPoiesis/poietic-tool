@@ -30,7 +30,7 @@ extension PoieticTool {
         
         mutating func run() throws {
             let session = try DesignSession(location: options.designLocation)
-            let plane = try session.plane(planeRef)
+            let plane = try session.version(planeRef)
             
             guard let object = plane.object(stringReference: reference) else {
                 throw ToolError.unknownObject(reference)
@@ -45,7 +45,7 @@ func printObjectAsText(_ object: ObjectVersion, debug: Bool) {
     var items: [(String?, String?)] = [
         ("Type", "\(object.type.name)"),
         ("Object ID", "\(object.objectID)"),
-        ("Snapshot ID", "\(object.snapshotID)"),
+        ("Snapshot ID", "\(object.versionID)"),
         ("Topology", "\(object.topology.type)"),
     ]
     

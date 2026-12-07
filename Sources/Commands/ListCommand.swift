@@ -66,7 +66,7 @@ extension PoieticTool {
             case .planes:
                 try listPlanes(session.design)
             case .objects:
-                let plane = try session.setPlane(planeRef)
+                let plane = try session.setVersion(planeRef)
                 try listObjects(session.world, in: plane)
             }
         }
@@ -82,11 +82,11 @@ extension PoieticTool {
                 return
             }
         }
-        func listObjects(_ world: World, in plane: CompositeVersion) throws {
+        func listObjects(_ world: World, in composite: CompositeVersion) throws {
             let type: ObjectType?
             
             if let typeName  {
-                if let maybeType = plane.design.metamodel.objectType(name: typeName) {
+                if let maybeType = composite.design.metamodel.objectType(name: typeName) {
                     type = maybeType
                 }
                 else {
@@ -99,23 +99,23 @@ extension PoieticTool {
             
             let snapshots: [ObjectVersion]
             if let type {
-                snapshots = plane.filter(type: type)
+                snapshots = composite.filter(type: type)
             }
             else {
-                snapshots = plane.snapshots
+                snapshots = composite.objects
             }
 
             switch listType {
             case .all:
-                listAll(snapshots,in: plane)
+                listAll(snapshots,in: composite)
             case .names:
                 listNames(snapshots)
             case .formulas:
                 listFormulas(snapshots)
             case .pseudoEquations:
-                try listPseudoEquations(plane, world: world)
+                try listPseudoEquations(composite, world: world)
             case .graphicalFunctions:
-                listGraphicalFunctions(plane)
+                listGraphicalFunctions(composite)
             default:
                 return
             }
@@ -123,12 +123,12 @@ extension PoieticTool {
     }
 }
 
-func listAll(_ snapshots: [ObjectVersion], in plane: CompositeVersion) {
+func listAll(_ snapshots: [ObjectVersion], in composite: CompositeVersion) {
     let sorted = snapshots.sorted { left, right in
-        left.snapshotID.rawValue < right.snapshotID.rawValue
+        left.versionID.rawValue < right.versionID.rawValue
     }
     let nodes = sorted.filter { $0.topology.type == .node }
-    let edges = sorted.compactMap { DesignObjectEdge($0,in: plane) }
+    let edges = sorted.compactMap { DesignObjectEdge($0,in: composite) }
     let unstructured = sorted.filter { $0.topology.type == .unstructured }
 
     if unstructured.count > 0 {
@@ -202,7 +202,7 @@ func listFormulas(_ snapshots: [ObjectVersion]) {
     }
 }
 
-func listPseudoEquations(_ plane: CompositeVersion, world: World) throws (ToolError) {
+func listPseudoEquations(_ composite: CompositeVersion, world: World) throws (ToolError) {
     // TODO: Add stocks
     do {
         try world.run(schedule: PlanSchedule.self)
@@ -236,10 +236,10 @@ func listPseudoEquations(_ plane: CompositeVersion, world: World) throws (ToolEr
     }
 }
 
-func listGraphicalFunctions(_ plane: some CompositeContent) {
+func listGraphicalFunctions(_ composite: some CompositeContent) {
     var result: [String: [Point]?] = [:]
     
-    for object in plane.snapshots {
+    for object in composite.objects {
         guard let name = object.name else {
             continue
         }
@@ -267,18 +267,18 @@ func listGraphicalFunctions(_ plane: some CompositeContent) {
 }
 
 func listNamedPlanes(_ design: Design) {
-    let names = design.namedPlanes.keys
+    let names = design.namedComposites.keys
     let sorted = names.sorted {
         $0.localizedLowercase.lexicographicallyPrecedes($1.localizedLowercase)
     }
     for name in sorted {
-        let plane = design.plane(name: name)!
+        let plane = design.namedCompositeVersion(name: name)!
         print("\(name) \(plane.id)")
     }
 }
 
 func listPlaneIDs(_ design: Design) {
-    for plane in design.planes {
+    for plane in design.versions {
         print("\(plane.id)")
     }
 }
