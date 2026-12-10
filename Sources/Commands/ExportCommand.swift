@@ -31,25 +31,25 @@ extension PoieticTool {
             let composite = try session.setVersion(planeReference)
 
             let extractor = DesignExtractor()
-            let snapshots: [RawSnapshot]
+            let rawSnapshots: [RawSnapshot]
             if references.isEmpty {
-                snapshots = composite.objects.map {
+                rawSnapshots = composite.objects.map {
                     extractor.extract($0)
                 }
             }
             else {
                 var validIDs: [ObjectID] = []
                 for ref in references {
-                    guard let snapshot = composite.object(stringReference: ref) else {
+                    guard let object = composite.object(stringReference: ref) else {
                         throw ToolError.unknownObject(ref)
                     }
-                    validIDs.append(snapshot.objectID)
+                    validIDs.append(object.objectID)
                 }
-                snapshots = extractor.extractPruning(objects: validIDs, composite: composite)
+                rawSnapshots = extractor.extractPruning(objects: validIDs, composite: composite)
             }
 
             let rawDesign = extractor.extractStub(session.design)
-            rawDesign.snapshots = snapshots
+            rawDesign.snapshots = rawSnapshots
             
             let writer = JSONDesignWriter()
             if outputPath == "-" {

@@ -30,9 +30,9 @@ extension PoieticTool {
         
         mutating func run() throws {
             let session = try DesignSession(location: options.designLocation)
-            let plane = try session.version(planeRef)
+            let composite = try session.version(planeRef)
             
-            guard let object = plane.object(stringReference: reference) else {
+            guard let object = composite.object(stringReference: reference) else {
                 throw ToolError.unknownObject(reference)
             }
             

@@ -76,11 +76,11 @@ func createLibraryItem(fromDesignAt location: String) throws -> DesignLibraryIte
 
     let session = try DesignSession(url: actualURL)
 
-    guard let plane = session.design.currentVersion else {
+    guard let composite = session.design.currentVersion else {
         throw ToolError.planeRequired
     }
 
-    let info = plane.filter(type: BasicDomain.Types.DesignInfo).first?.attributes ?? [:]
+    let info = composite.filter(type: BasicDomain.Types.DesignInfo).first?.attributes ?? [:]
     
     let name: String
     if let infoName = try? info["name"]?.stringValue() {

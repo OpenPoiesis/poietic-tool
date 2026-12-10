@@ -39,13 +39,13 @@ extension PoieticTool {
 
             if !importPaths.isEmpty {
                 let loader = DesignLoader(metamodel: design.metamodel, options: .useIDAsNameAttribute)
-                let plane = session.createTransaction()
+                let draft = session.createTransaction()
 
                 for path in importPaths {
                     let rawDesign = try readRawDesign(fromPath: path)
                     infoPrint("Importing from: \(path)")
                     do {
-                        try loader.load(rawDesign, into: plane)
+                        try loader.load(rawDesign, into: draft)
                     }
                     catch {
                         throw ToolError.designLoaderError(error, URL(fileURLWithPath: path))

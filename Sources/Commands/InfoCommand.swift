@@ -20,19 +20,19 @@ extension PoieticTool {
 
         mutating func run() throws {
             let session = try DesignSession(location: options.designLocation)
-            let plane: CompositeVersion?
+            let composite: CompositeVersion?
             if session.design.isEmpty {
-                plane = nil
+                composite = nil
             }
             else {
-                plane = try session.setVersion(planeReference)
+                composite = try session.setVersion(planeReference)
             }
             
             var items: [(String?, String?)] = []
             
             items.append(("Design", session.locationString))
 
-            if let info = plane?.filter(type: BasicDomain.Types.DesignInfo).first {
+            if let info = composite?.filter(type: BasicDomain.Types.DesignInfo).first {
                 if let text = try info["title"]?.stringValue() {
                     items.append(("Title", text))
                 }
@@ -56,18 +56,18 @@ extension PoieticTool {
                 ("Named planes", "\(session.design.namedComposites.count)"),
             ]
             
-            if let plane {
-                let unstructuredCount = plane.filter { $0.topology.type == .unstructured }.count
+            if let composite {
+                let unstructuredCount = composite.filter { $0.topology.type == .unstructured }.count
                 items += [
                     (nil, nil),
-                    ("Plane", "\(plane.id)"),
-                    ("All snapshots", "\(plane.objects.count)"),
-                    ("Nodes", "\(plane.nodeKeys)"),
-                    ("Edges", "\(plane.edgeKeys)"),
+                    ("Plane", "\(composite.id)"),
+                    ("All snapshots", "\(composite.objects.count)"),
+                    ("Nodes", "\(composite.nodeKeys)"),
+                    ("Edges", "\(composite.edgeKeys)"),
                     ("Unstructured", "\(unstructuredCount)"),
                 ]
 
-                if let obj = plane.first(trait: StockFlowDomain.Traits.StockFlowSimulationSettings) {
+                if let obj = composite.first(trait: StockFlowDomain.Traits.StockFlowSimulationSettings) {
                     let params = SimulationTimeSettings(fromObject: obj)
                     items += [
                         (nil, nil),

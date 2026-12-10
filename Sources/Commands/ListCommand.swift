@@ -66,8 +66,8 @@ extension PoieticTool {
             case .planes:
                 try listPlanes(session.design)
             case .objects:
-                let plane = try session.setVersion(planeRef)
-                try listObjects(session.world, in: plane)
+                let composite = try session.setVersion(planeRef)
+                try listObjects(session.world, in: composite)
             }
         }
         func listPlanes(_ design: Design) throws {
@@ -97,21 +97,21 @@ extension PoieticTool {
                 type = nil
             }
             
-            let snapshots: [ObjectVersion]
+            let objects: [ObjectVersion]
             if let type {
-                snapshots = composite.filter(type: type)
+                objects = composite.filter(type: type)
             }
             else {
-                snapshots = composite.objects
+                objects = composite.objects
             }
 
             switch listType {
             case .all:
-                listAll(snapshots,in: composite)
+                listAll(objects,in: composite)
             case .names:
-                listNames(snapshots)
+                listNames(objects)
             case .formulas:
-                listFormulas(snapshots)
+                listFormulas(objects)
             case .pseudoEquations:
                 try listPseudoEquations(composite, world: world)
             case .graphicalFunctions:
@@ -123,8 +123,8 @@ extension PoieticTool {
     }
 }
 
-func listAll(_ snapshots: [ObjectVersion], in composite: CompositeVersion) {
-    let sorted = snapshots.sorted { left, right in
+func listAll(_ objects: [ObjectVersion], in composite: CompositeVersion) {
+    let sorted = objects.sorted { left, right in
         left.versionID.rawValue < right.versionID.rawValue
     }
     let nodes = sorted.filter { $0.topology.type == .node }
@@ -170,8 +170,8 @@ func listAll(_ snapshots: [ObjectVersion], in composite: CompositeVersion) {
     }
 }
 
-func listNames(_ snapshots: [ObjectVersion]) {
-    let names: [String] = snapshots.compactMap { $0.name }
+func listNames(_ objects: [ObjectVersion]) {
+    let names: [String] = objects.compactMap { $0.name }
         .sorted { $0.lexicographicallyPrecedes($1)}
     
     for name in names {
@@ -179,10 +179,10 @@ func listNames(_ snapshots: [ObjectVersion]) {
     }
 }
 
-func listFormulas(_ snapshots: [ObjectVersion]) {
+func listFormulas(_ objects: [ObjectVersion]) {
     var result: [String: String] = [:]
     
-    for object in snapshots {
+    for object in objects {
         guard let name = object.name else {
             continue
         }
@@ -272,14 +272,14 @@ func listNamedPlanes(_ design: Design) {
         $0.localizedLowercase.lexicographicallyPrecedes($1.localizedLowercase)
     }
     for name in sorted {
-        let plane = design.namedCompositeVersion(name: name)!
-        print("\(name) \(plane.id)")
+        let composite = design.namedCompositeVersion(name: name)!
+        print("\(name) \(composite.id)")
     }
 }
 
 func listPlaneIDs(_ design: Design) {
-    for plane in design.versions {
-        print("\(plane.id)")
+    for composite in design.versions {
+        print("\(composite.id)")
     }
 }
 func listHistory(_ design: Design) {

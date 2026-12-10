@@ -78,7 +78,7 @@ extension PoieticTool {
         
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
-            let plane = try session.version(planeRef)
+            let composite = try session.version(planeRef)
 
             guard let testURL = URL(string: output) else {
                 throw ToolError.malformedLocation(output)
@@ -98,7 +98,7 @@ extension PoieticTool {
                                        missingLabel: missingLabel,
                                        style: DefaultDOTStyle)
 
-            try exporter.export(plane)
+            try exporter.export(composite)
         }
     }
 }

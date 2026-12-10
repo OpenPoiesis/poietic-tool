@@ -74,12 +74,12 @@ Note: Plane with requested IDs can not be --forced to be replaced. Remove the pl
                 original = nil
             }
 
-            if let ref = requestedRef, let planeID = CompositeVersionID(ref) {
-                guard !session.design.contains(version: planeID)
+            if let ref = requestedRef, let versionID = CompositeVersionID(ref) {
+                guard !session.design.contains(version: versionID)
                 else {
-                    throw ToolError.planeExists(planeID.stringValue)
+                    throw ToolError.planeExists(versionID.stringValue)
                 }
-                requestedID = planeID
+                requestedID = versionID
             }
             else {
                 requestedID = nil
@@ -88,19 +88,19 @@ Note: Plane with requested IDs can not be --forced to be replaced. Remove the pl
                 guard design.namedCompositeVersion(name: name) == nil || force else {
                     throw ToolError.planeExists(name)
                 }
-                let plane = design.createVersion(deriving: original)
-                try design.accept(plane, replacingName: name)
+                let draft = design.createVersion(deriving: original)
+                try design.accept(draft, replacingName: name)
                 createdRef = name
             }
             else if let requestedID {
-                let plane = design.createVersion(deriving: original, id: requestedID)
-                try design.accept(plane, appendHistory: appendHistory)
+                let draft = design.createVersion(deriving: original, id: requestedID)
+                try design.accept(draft, appendHistory: appendHistory)
                 createdRef = requestedID.stringValue
             }
             else {
-                let plane = design.createVersion(deriving: original)
-                try design.accept(plane, appendHistory: appendHistory)
-                createdRef = plane.id.stringValue
+                let draft = design.createVersion(deriving: original)
+                try design.accept(draft, appendHistory: appendHistory)
+                createdRef = draft.id.stringValue
             }
 
             try session.save()

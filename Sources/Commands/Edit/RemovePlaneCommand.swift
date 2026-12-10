@@ -34,8 +34,8 @@ extension PoieticTool {
             var toRemove: [CompositeVersionID] = []
             
             for ref in references {
-                let plane = try session.version(ref)
-                toRemove.append(plane.id)
+                let composite = try session.version(ref)
+                toRemove.append(composite.id)
             }
 
             for id in toRemove {
