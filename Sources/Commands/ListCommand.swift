@@ -86,7 +86,7 @@ extension PoieticTool {
             let type: ObjectType?
             
             if let typeName  {
-                if let maybeType = composite.design.metamodel.objectType(name: typeName) {
+                if let maybeType = world.design.metamodel.objectType(name: typeName) {
                     type = maybeType
                 }
                 else {

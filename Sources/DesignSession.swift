@@ -121,7 +121,7 @@ class DesignSession {
         }
         self.design = useDesign
         if let composite = self.design.currentVersion {
-            self.world = World(version: composite)
+            self.world = World(design: self.design, version: composite)
         }
         else {
             self.world = World(design: self.design)
@@ -268,7 +268,7 @@ class DesignSession {
             case .constraintViolation(_),
                     .edgeRuleViolation(_, _),
                     .objectTypeError(_, _):
-                let checker = ConstraintChecker(transaction.design.metamodel)
+                let checker = ConstraintChecker(design.metamodel)
                 let result = checker.diagnose(transaction)
                 printValidationResult(result, in: transaction)
                 throw ToolError.validationFailed(result)
