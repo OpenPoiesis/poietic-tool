@@ -91,7 +91,7 @@ class DesignSession {
     ///
     /// - SeeAlso: ``save(replacing:appendHistory:)``, ``createTransaction(deriving:)``, ``createTransaction()``
     ///
-    var transaction: TransientPlane? = nil
+    var transaction: CompositeDraft? = nil
     
     /// Create a new session given the URL and optional design.
     ///
@@ -211,7 +211,7 @@ class DesignSession {
     ///
     /// - SeeAlso: ``createTransaction()``
     ///
-    func createTransaction(deriving reference: String?) throws (ToolError) -> TransientPlane {
+    func createTransaction(deriving reference: String?) throws (ToolError) -> CompositeDraft {
         let original = try version(reference)
         return _createTransaction(deriving: original)
     }
@@ -220,11 +220,11 @@ class DesignSession {
     ///
     /// Function does not require any planes to exist in the design.
     ///
-    func createTransaction() -> TransientPlane {
+    func createTransaction() -> CompositeDraft {
         return _createTransaction(deriving: nil)
     }
 
-    private func _createTransaction(deriving original: CompositeVersion?) -> TransientPlane {
+    private func _createTransaction(deriving original: CompositeVersion?) -> CompositeDraft {
         precondition(transaction == nil) // This is our programming problem, not throwing.
         let trans = design.createVersion(deriving: original)
         self.transaction = trans
@@ -252,7 +252,7 @@ class DesignSession {
     /// Tries to accept the plane. If the plane contains constraint violations, then
     /// the violations are printed out in a more human-readable format.
     ///
-    private func _accept(_ transaction: TransientPlane, replacing: String? = nil, appendHistory: Bool = true) throws (ToolError) {
+    private func _accept(_ transaction: CompositeDraft, replacing: String? = nil, appendHistory: Bool = true) throws (ToolError) {
         do {
             if let name = replacing {
                 try design.accept(transaction, replacingName: name)
