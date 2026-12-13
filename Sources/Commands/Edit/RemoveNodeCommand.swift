@@ -25,15 +25,15 @@ extension PoieticTool {
         
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
-            let trans = try session.createTransaction(deriving: options.deriveRef)
+            let draft = try session.createDraft(deriving: options.deriveRef)
 
-            guard let object = trans.object(stringReference: reference) else {
+            guard let object = draft.object(stringReference: reference) else {
                 throw ToolError.unknownObject(reference)
             }
 
-            let removed = trans.removeCascading(object.objectID)
+            let removed = draft.removeCascading(object.objectID)
 
-            try session.save(replacing: options.replaceRef, appendHistory: options.appendHistory)
+            try session.save(appendHistory: options.appendHistory)
 
             infoPrint("Removed object: \(object.objectID)")
             if !removed.isEmpty {

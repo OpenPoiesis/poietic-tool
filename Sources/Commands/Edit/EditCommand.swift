@@ -8,13 +8,9 @@
 @preconcurrency import ArgumentParser
 
 struct EditOptions: ParsableArguments {
-    @Option(name: [.customLong("plane")], help: "Plane ID or name to base edits on. If not provided, current is used")
+    @Option(name: [.customLong("composite")], help: "Composite ID, version ID or name to base edits on. If not provided, the current version of main composite is assumed.")
     var deriveRef: String?
-
-    @Option(name: [.customLong("replace")], help: "Plane name to replace")
-    var replaceRef: String?
-
-    @Flag(name: [.customLong("append-history")], inversion:.prefixedNo, help: "If true, then the plane will be added to history (if not named)")
+    @Flag(name: [.customLong("append-history")], help: "Flag whether the new version will be appended to the history")
     var appendHistory: Bool = true
 }
 
@@ -35,8 +31,8 @@ extension PoieticTool {
                 Layout.self,
                 Align.self,
                 PruneHistory.self,
-                CreatePlane.self,
-                RemovePlane.self,
+                CreateComposite.self,
+                RemoveComposite.self,
             ]
         )
     }

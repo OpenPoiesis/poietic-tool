@@ -19,28 +19,46 @@ extension PoieticTool {
             )
 
         @OptionGroup var globalOptions: Options
+        @Option(name: [.customLong("id")], help: "Prune history of given composite. If not provided, main will be considered.")
+        var compositeRef: String?
 
-        // TODO: [REFACTORING] Add this
-//        @Option(name: [.customLong("keep")], help: "Keep at most given number of planes in the undo history")
-//        var keep: UInt = 0
+        @Option(name: [.customLong("keep")], help: "Keep composite version with given ID. Must be within the pruned composite.")
+        var keepRef: String?
 
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
             let design = session.design
             
-            let count = design.undoList.count + design.redoList.count
-
-            for versionID in design.undoList {
-                design.removeCompositeVersion(versionID)
+            
+            let compositeID: CompositeID
+            if let compositeRef {
+                compositeID = try session.compositeID(compositeRef)
             }
-            for versionID in design.redoList {
-                design.removeCompositeVersion(versionID)
+            else if let id = design.mainCompositeID {
+                compositeID = id
             }
+            else {
+                throw ToolError.IDRequired("composite")
+            }
+            
+            let keepID: CompositeVersionID
+            if let keepRef {
+                let version = try session.version(keepRef)
+                keepID = version.id
+            }
+            else if let id = design.currentVersionID {
+                keepID = id
+            }
+            else {
+                throw ToolError.IDRequired("composite version")
+            }
+            
+            let removed = design.prune(compositeID, keeping: keepID)
 
             try session.save()
             
-            if count > 0 {
-                infoPrint("Removed \(count) planes.")
+            if removed.count > 0 {
+                infoPrint("Removed \(removed.count) versions.")
             }
             else {
                 infoPrint("History is empty, nothing removed.")

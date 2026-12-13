@@ -83,15 +83,11 @@ class DesignSession {
         }
     }
     
-    /// Composite we are working with.
-    ///
-    var composite: CompositeVersion? { world.version }
-    
     /// Current transaction
     ///
     /// - SeeAlso: ``save(replacing:appendHistory:)``, ``createTransaction(deriving:)``, ``createTransaction()``
     ///
-    var transaction: CompositeDraft? = nil
+    var transaction: Transaction? = nil
     
     /// Create a new session given the URL and optional design.
     ///
@@ -161,6 +157,7 @@ class DesignSession {
     ///
     func version(_ reference: String? = nil) throws (ToolError) -> CompositeVersion {
         if let reference {
+            // TODO: Add support "current version of given composite ID"
             if let id = CompositeVersionID(reference), let version = design.version(id) {
                 return version
             }
@@ -168,7 +165,7 @@ class DesignSession {
                 return version
             }
             else {
-                throw .unknownPlane(reference)
+                throw .unknownComposite(reference)
             }
         }
         else {
@@ -183,7 +180,15 @@ class DesignSession {
             }
         }
     }
-    
+    func compositeID(_ reference: String) throws (ToolError) -> CompositeID {
+        if let id = CompositeID(reference), design.contains(composite: id) {
+            return id
+        }
+        else {
+            throw .unknownComposite(reference)
+        }
+    }
+
     /// Set a design plane by reference and populate the world.
     ///
     /// See ``plane(_:)`` for more information about reference rules.
@@ -211,30 +216,47 @@ class DesignSession {
     ///
     /// - SeeAlso: ``createTransaction()``
     ///
-    func createTransaction(deriving reference: String?) throws (ToolError) -> CompositeDraft {
+    func createDraft(deriving reference: String?) throws (ToolError) -> CompositeDraft {
+        let trans = self.createOrReuseTransaction()
         let original = try version(reference)
-        return _createTransaction(deriving: original)
+        let draft = trans.create(deriving: original.id)
+        return draft
     }
 
     /// Create transaction without deriving any existing plane.
     ///
     /// Function does not require any planes to exist in the design.
     ///
-    func createTransaction() -> CompositeDraft {
-        return _createTransaction(deriving: nil)
+    func createDraft(composite reference: String? = nil) throws (ToolError) -> CompositeDraft {
+        let trans = self.createOrReuseTransaction()
+        let draft: CompositeDraft
+        if let reference {
+            let id = try self.compositeID(reference)
+            draft = trans.create(versionOf: id)
+        }
+        else if let id = design.mainCompositeID {
+            draft = trans.create(versionOf: id)
+        }
+        else {
+            draft = trans.createComposite()
+        }
+        
+        return draft
     }
 
-    private func _createTransaction(deriving original: CompositeVersion?) -> CompositeDraft {
-        precondition(transaction == nil) // This is our programming problem, not throwing.
-        let trans = design.createVersion(deriving: original)
-        self.transaction = trans
-        return trans
+    private func createOrReuseTransaction() -> Transaction {
+        if let transaction {
+            return transaction
+        }
+        let transaction = design.beginTransaction()
+        self.transaction = transaction
+        return transaction
     }
 
     /// Accept pending transaction and save the design.
-    func save(replacing: String? = nil, appendHistory: Bool = true) throws (ToolError) {
+    func save(appendHistory: Bool = true) throws (ToolError) {
         if let transaction {
-            try _accept(transaction, replacing: replacing, appendHistory: appendHistory)
+            try _commit(transaction, appendHistory: appendHistory)
             self.transaction = nil
         }
         
@@ -252,28 +274,45 @@ class DesignSession {
     /// Tries to accept the plane. If the plane contains constraint violations, then
     /// the violations are printed out in a more human-readable format.
     ///
-    private func _accept(_ transaction: CompositeDraft, replacing: String? = nil, appendHistory: Bool = true) throws (ToolError) {
+    private func _commit(_ transaction: Transaction, appendHistory: Bool = true) throws (ToolError) {
         do {
-            if let name = replacing {
-                try design.accept(transaction, replacingName: name)
-            }
-            else {
-                try design.accept(transaction, appendHistory: appendHistory)
-            }
+            try design.commit(transaction, appendHistory: appendHistory)
         }
         catch {
-            switch error {
+            try handleTransactionError(error)
+            throw ToolError.validationFailed
+        }
+    }
+    
+    private func handleTransactionError(_ error: CommitError) throws (ToolError) {
+        guard let transaction else { return }
+        var violationCount: Int = 0
+        var objectCount: Int = 0
+        var edgeRuleCount: Int = 0
+        
+        for (id, validation) in error.validation {
+            
+            let draft = transaction.draft(id)
+            
+            switch validation {
             case let .brokenStructuralIntegrity(subError):
                 throw ToolError.brokenStructuralIntegrity(subError)
+                
             case .constraintViolation(_),
                     .edgeRuleViolation(_, _),
                     .objectTypeError(_, _):
                 let checker = ConstraintChecker(design.metamodel)
-                let result = checker.diagnose(transaction)
-                printValidationResult(result, in: transaction)
-                throw ToolError.validationFailed(result)
+                let result = checker.diagnose(draft)
+                printValidationResult(result, in: draft)
+                violationCount += result.violations.count
+                objectCount += result.objectErrors.count
+                edgeRuleCount += result.edgeRuleViolations.count
             }
         }
+        
+        errorPrint("Constraints violated : " + String(violationCount))
+        errorPrint("Object errors        : " + String(objectCount))
+        errorPrint("Edge rule violations : " + String(edgeRuleCount))
     }
 
 }

@@ -39,7 +39,7 @@ extension PoieticTool {
         
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
-            let trans = try session.createTransaction(deriving: options.deriveRef)
+            let draft = try session.createDraft(deriving: options.deriveRef)
 
             let rawDesign = try readRawDesign(fromPath: fileName)
             let loader = DesignLoader(metamodel: StockFlowDomain.StockFlowMetamodel, options: .useIDAsNameAttribute)
@@ -52,13 +52,13 @@ extension PoieticTool {
             }
 
             do {
-                try loader.load(rawDesign, into: trans, identityStrategy: strategy)
+                try loader.load(rawDesign, into: draft, identityStrategy: strategy)
             }
             catch {
                 throw ToolError.designLoaderError(error, URL(fileURLWithPath: fileName))
             }
 
-            try session.save(replacing: options.replaceRef, appendHistory: options.appendHistory)
+            try session.save(appendHistory: options.appendHistory)
         }
     }
 }

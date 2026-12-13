@@ -55,20 +55,20 @@ extension PoieticTool {
         
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
-            let trans = try session.createTransaction(deriving: options.deriveRef)
+            let draft = try session.createDraft(deriving: options.deriveRef)
 
             var objects: [ObjectDraft] = []
             
             for ref in references {
-                guard let object = trans.object(stringReference: ref) else {
+                guard let object = draft.object(stringReference: ref) else {
                     throw ToolError.unknownObject(ref)
                 }
-                objects.append(trans.mutate(object.objectID))
+                objects.append(draft.mutate(object.objectID))
             }
 
             align(objects: objects, mode: mode, spacing: spacing)
             
-            try session.save(replacing: options.replaceRef, appendHistory: options.appendHistory)
+            try session.save(appendHistory: options.appendHistory)
         }
     }
 }

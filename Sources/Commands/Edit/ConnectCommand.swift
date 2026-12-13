@@ -36,7 +36,7 @@ extension PoieticTool {
 
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
-            let trans = try session.createTransaction(deriving: options.deriveRef)
+            let trans = try session.createDraft(deriving: options.deriveRef)
 
             guard let type = StockFlowDomain.StockFlowMetamodel.objectType(name: typeName) else {
                 throw ToolError.unknownObjectType(typeName)
@@ -78,7 +78,7 @@ extension PoieticTool {
 
             }
             
-            try session.save(replacing: options.replaceRef, appendHistory: options.appendHistory)
+            try session.save(appendHistory: options.appendHistory)
 
             infoPrint("Created edge \(edge.objectID) in plane \(trans.id)")
         }

@@ -47,13 +47,13 @@ extension PoieticTool {
 
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
-            let trans = try session.createTransaction(deriving: options.deriveRef)
+            let draft = try session.createDraft(deriving: options.deriveRef)
 
-            guard let object = trans.object(stringReference: reference) else {
+            guard let object = draft.object(stringReference: reference) else {
                 throw ToolError.unknownObject(reference)
             }
 
-            let mutableObject = trans.mutate(object.objectID)
+            let mutableObject = draft.mutate(object.objectID)
 
             var names: [String] = []
             
@@ -71,7 +71,7 @@ extension PoieticTool {
 
             }
 
-            try session.save(replacing: options.replaceRef, appendHistory: options.appendHistory)
+            try session.save(appendHistory: options.appendHistory)
 
             let nameList = names.joined(separator: ",")
             infoPrint("Attributes set in \(reference): \(nameList)")
@@ -97,19 +97,19 @@ extension PoieticTool {
 
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
-            let trans = try session.createTransaction(deriving: options.deriveRef)
+            let draft = try session.createDraft(deriving: options.deriveRef)
 
-            guard let object = trans.object(stringReference: reference) else {
+            guard let object = draft.object(stringReference: reference) else {
                 throw ToolError.unknownObject(reference)
             }
 
-            let mutableObject = trans.mutate(object.objectID)
+            let mutableObject = draft.mutate(object.objectID)
 
             for name in names {
                 mutableObject.removeAttribute(forKey: name)
             }
 
-            try session.save(replacing: options.replaceRef, appendHistory: options.appendHistory)
+            try session.save(appendHistory: options.appendHistory)
 
             let nameList = names.joined(separator: ",")
             infoPrint("Attributes removed in \(reference): \(nameList)")

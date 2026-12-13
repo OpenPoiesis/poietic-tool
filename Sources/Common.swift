@@ -28,11 +28,16 @@ enum ToolError: Error, CustomStringConvertible {
     case designLoaderError(DesignLoaderError, URL?)
     case unableToWrite(URL, any Error)
     
+    // Identity errors
+    case IDRequired(String)
+    case invalidID(String)
+    case duplicateID(PersistentID, IdentityKind)
+
     // Design errors
     case designIssues([ObjectID:[Issue]])
     case brokenStructuralIntegrity(StructuralIntegrityError)
 
-    case validationFailed(CompositeValidationResult)
+    case validationFailed
     
     // Simulation errors
     case unknownVariables([String])
@@ -40,15 +45,16 @@ enum ToolError: Error, CustomStringConvertible {
     
     // Query errors
     /// Thrown by ``DesignSession/plane(_:)``, usually when option `--plane` is invalid.
-    case unknownPlane(String)
+    case unknownComposite(String)
+    case unknownCompositeVersion(String)
     /// Thrown by ``DesignSession/plane(_:)`` when no planes was specified, no current plane exists
     /// and there are no planes or more than one plane in the design
     // TODO: Review with emptyDesign and noCurrentPlane
     case planeRequired
-    
+
     case unknownObject(String)
     case nodeExpected(String)
-    case planeExists(String)
+    case compositeExists(String)
     
     // Editing errors
     case noChangesToUndo
@@ -105,12 +111,8 @@ enum ToolError: Error, CustomStringConvertible {
         // Design Errors
         case .brokenStructuralIntegrity(let error):
             return "Broken structural integrity: \(error)"
-        case .validationFailed(let error):
-            let detail: String = "Constraints violated: " + String(error.violations.count)
-            + " object errors: " + String(error.objectErrors.count)
-            + " edge rule violations: " + String(error.edgeRuleViolations.count)
-
-            return "Design validation failed: " + detail
+        case .validationFailed:
+            return "Design validation failed"
 
         case .designIssues(let issues):
             var detail: String = ""
@@ -127,10 +129,12 @@ enum ToolError: Error, CustomStringConvertible {
             return "Unknown variables: \(varlist)"
         case .unknownObject(let value):
             return "Unknown object '\(value)'"
-        case .unknownPlane(let value):
-            return "Unknown plane: \(value)"
-        case .planeExists(let value):
-            return "Plane already exists: \(value)"
+        case .unknownComposite(let value):
+            return "Unknown composite: \(value)"
+        case .unknownCompositeVersion(let value):
+            return "Unknown composite version: \(value)"
+        case .compositeExists(let value):
+            return "Composite already exists: \(value)"
         case .noChangesToUndo:
             return "No changes to undo"
         case .noChangesToRedo:
@@ -158,6 +162,12 @@ enum ToolError: Error, CustomStringConvertible {
             return "Simulation failed: \(message)"
         case .planeRequired:
             return "Plane ID or name required"
+        case .invalidID(let id):
+            return "Invalid ID '\(id)'"
+        case .duplicateID(let id, let kind):
+            return "Duplicate ID '\(id)', exists as \(kind)"
+        case .IDRequired(let context):
+            return "ID required (\(context))"
         }
     }
     
@@ -178,7 +188,7 @@ enum ToolError: Error, CustomStringConvertible {
 
         case .brokenStructuralIntegrity(_):
             return "Unfortunately the only way is to inspect the database. You can try jq tool (third party) to perform surgery"
-        case .validationFailed(_):
+        case .validationFailed:
             return "Make sure that the design is conforming to the metamodel. (In the future there will be 'doctor' command to help you.)"
         case .designIssues(_):
             return "Make sure that the design is conforming to the metamodel and the rules of simulation. (In the future there will be 'doctor' command to help you.)"
@@ -187,9 +197,11 @@ enum ToolError: Error, CustomStringConvertible {
             return "See the list of available simulation variables using the 'list' command."
         case .unknownObject(_):
             return "See the list of available objects and their names by using the 'list' command."
-        case .unknownPlane(_):
+        case .unknownComposite(_):
             return nil
-        case .planeExists(_):
+        case .unknownCompositeVersion(_):
+            return nil
+        case .compositeExists(_):
             return "Use another plane name or ID, or use force to replace existing"
         case .noChangesToUndo:
             return nil
@@ -222,6 +234,12 @@ enum ToolError: Error, CustomStringConvertible {
         case .planeRequired:
             return "Specify --plane"
         case .invalidOption(_, _):
+            return nil
+        case .invalidID(_):
+            return "IDs are integers"
+        case .duplicateID(_, _):
+            return "Use another ID or remove the duplicate entity"
+        case .IDRequired(_):
             return nil
         }
     }

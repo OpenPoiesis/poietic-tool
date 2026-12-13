@@ -42,24 +42,24 @@ extension PoieticTool {
         
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
-            let trans = try session.createTransaction(deriving: options.deriveRef)
+            let draft = try session.createDraft(deriving: options.deriveRef)
 
             var objects: [ObjectDraft] = []
             if references.isEmpty {
-                for object in trans.objects {
+                for object in draft.objects {
                     if object.attributes["position"] != nil
                         || object.type.hasTrait(DiagramDomain.Traits.DiagramBlock)
                     {
-                        objects.append(trans.mutate(object.objectID))
+                        objects.append(draft.mutate(object.objectID))
                     }
                 }
             }
             else {
                 for ref in references {
-                    guard let object = trans.object(stringReference: ref) else {
+                    guard let object = draft.object(stringReference: ref) else {
                         throw ToolError.unknownObject(ref)
                     }
-                    objects.append(trans.mutate(object.objectID))
+                    objects.append(draft.mutate(object.objectID))
                 }
             }
             
@@ -78,7 +78,7 @@ extension PoieticTool {
                 angle += step
             }
             
-            try session.save(replacing: options.replaceRef, appendHistory: options.appendHistory)
+            try session.save(appendHistory: options.appendHistory)
         }
     }
 }

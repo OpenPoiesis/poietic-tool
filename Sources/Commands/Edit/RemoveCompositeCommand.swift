@@ -12,15 +12,15 @@ import PoieticCore
 // TODO: Add possibility of using multiple references
 
 extension PoieticTool {
-    struct RemovePlane: ParsableCommand {
+    struct RemoveComposite: ParsableCommand {
         static let configuration
             = CommandConfiguration(
-                abstract: "Remove a plane"
+                abstract: "Remove a composite with all of its versions"
             )
 
         @OptionGroup var globalOptions: Options
 
-        @Argument(help: "IDs or names of planes to be removed")
+        @Argument(help: "IDs of composites to be removed")
         var references: [String]
         
         mutating func run() throws {
@@ -31,19 +31,19 @@ extension PoieticTool {
                 return
             }
 
-            var toRemove: [CompositeVersionID] = []
+            var toRemove: Set<CompositeID> = Set()
             
             for ref in references {
-                let composite = try session.version(ref)
-                toRemove.append(composite.id)
+                let compositeID = try session.compositeID(ref)
+                toRemove.insert(compositeID)
             }
 
             for id in toRemove {
-                session.design.removeCompositeVersion(id)
+                session.design.removeComposite(id)
             }
 
             try session.save()
-            infoPrint("Removed \(toRemove.count) planes.")
+            infoPrint("Removed \(toRemove.count) composites.")
         }
     }
 }

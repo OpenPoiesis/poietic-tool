@@ -39,7 +39,7 @@ extension PoieticTool {
 
             if !importPaths.isEmpty {
                 let loader = DesignLoader(metamodel: design.metamodel, options: .useIDAsNameAttribute)
-                let draft = session.createTransaction()
+                let draft = try session.createDraft()
 
                 for path in importPaths {
                     let rawDesign = try readRawDesign(fromPath: path)

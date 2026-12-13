@@ -36,7 +36,7 @@ extension PoieticTool {
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
             try session.setVersion(options.deriveRef)
-            let trans = try session.createTransaction(deriving: options.deriveRef)
+            let draft = try session.createDraft(deriving: options.deriveRef)
             let world = session.world
             
             try world.run(systems: ParameterResolutionSystems)
@@ -46,7 +46,7 @@ extension PoieticTool {
             }
 
             for id in proposal.missingUnnamed {
-                let object = trans[id]
+                let object = draft[id]
                 let name = object?.name ?? "(unnamed)"
                 let typeName = object?.type.name ?? "object"
                 errorPrint("Warning: \(typeName) '\(name)' is missing its required input parameter connection; connect it manually (name does not matter).")
@@ -55,22 +55,22 @@ extension PoieticTool {
             
             for id in proposal.toRemove {
                 if verbose,
-                   let object = trans[id],
+                   let object = draft[id],
                    case .edge(let origin, let target) = object.topology
                 {
-                    let originName = trans[origin]?.name ?? "(unnamed)"
-                    let targetName = trans[target]?.name ?? "(unnamed)"
+                    let originName = draft[origin]?.name ?? "(unnamed)"
+                    let targetName = draft[target]?.name ?? "(unnamed)"
                     errorPrint("Disconnected parameter \(originName) (\(origin)) from \(targetName) (\(target)), edge: \(object.objectID)")
                 }
-                trans.removeCascading(id)
+                draft.removeCascading(id)
             }
             for edgeProposal in proposal.toAdd {
-                let edge = trans.createEdge(StockFlowDomain.Types.Parameter,
+                let edge = draft.createEdge(StockFlowDomain.Types.Parameter,
                                             origin: edgeProposal.origin,
                                             target: edgeProposal.target)
                 if verbose {
-                    let originName = trans[edgeProposal.origin]?.name ?? "(unnamed)"
-                    let targetName = trans[edgeProposal.target]?.name ?? "(unnamed)"
+                    let originName = draft[edgeProposal.origin]?.name ?? "(unnamed)"
+                    let targetName = draft[edgeProposal.target]?.name ?? "(unnamed)"
                     infoPrint("Connected parameter \(originName) (\(edgeProposal.origin)) to \(targetName) (\(edgeProposal.target)), edge: \(edge.objectID)")
                 }
             }
@@ -82,7 +82,7 @@ extension PoieticTool {
                 }
             }
             else {
-                try session.save(replacing: options.replaceRef, appendHistory: options.appendHistory)
+                try session.save(appendHistory: options.appendHistory)
                 infoPrint("Added \(proposal.toAdd.count) edges and removed \(proposal.toRemove.count) edges.")
             }
         }
