@@ -27,6 +27,11 @@ extension PoieticTool {
               help: "Force rewrite existing design file")
         var force: Bool = false
         
+        @Flag(name: [.customLong("create-main")],
+              inversion: .prefixedNo,
+              help: "Create main composite")
+        var createMain: Bool = false
+
         mutating func run() throws {
             let design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
             let session = try DesignSession(location: globalOptions.designLocation, design: design)
@@ -36,6 +41,8 @@ extension PoieticTool {
             guard force || !manager.fileExists(atPath: path) else {
                 throw ToolError.fileAlreadyExists(path)
             }
+
+            // TODO: Make importPaths and createMain mutually exclusive
 
             if !importPaths.isEmpty {
                 let loader = DesignLoader(metamodel: design.metamodel, options: .useIDAsNameAttribute)
@@ -51,6 +58,9 @@ extension PoieticTool {
                         throw ToolError.designLoaderError(error, URL(fileURLWithPath: path))
                     }
                 }
+            }
+            else if createMain {
+                _ = try session.createDraft()
             }
             
             try session.save()

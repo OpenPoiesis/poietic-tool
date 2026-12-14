@@ -31,6 +31,7 @@ enum ToolError: Error, CustomStringConvertible {
     // Identity errors
     case IDRequired(String)
     case invalidID(String)
+    case unknownID(PersistentID, IdentityKind, String)
     case duplicateID(PersistentID, IdentityKind)
 
     // Design errors
@@ -168,6 +169,8 @@ enum ToolError: Error, CustomStringConvertible {
             return "Duplicate ID '\(id)', exists as \(kind)"
         case .IDRequired(let context):
             return "ID required (\(context))"
+        case .unknownID(let id, let kind, let context):
+            return "Unknown ID \(id) (\(kind)). Context: \(context)"
         }
     }
     
@@ -240,6 +243,8 @@ enum ToolError: Error, CustomStringConvertible {
         case .duplicateID(_, _):
             return "Use another ID or remove the duplicate entity"
         case .IDRequired(_):
+            return nil
+        case .unknownID(_,_,_):
             return nil
         }
     }

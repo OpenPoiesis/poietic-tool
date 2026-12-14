@@ -8,9 +8,11 @@
 @preconcurrency import ArgumentParser
 
 struct EditOptions: ParsableArguments {
-    @Option(name: [.customLong("composite")], help: "Composite ID, version ID or name to base edits on. If not provided, the current version of main composite is assumed.")
+    @Option(name: [.customLong("composite")], help: "Composite version ID or name to base edits on. If not provided, the current version of main composite is assumed.")
     var deriveRef: String?
-    @Flag(name: [.customLong("append-history")], help: "Flag whether the new version will be appended to the history")
+    @Flag(name: [.customLong("append-history")],
+          inversion: .prefixedNo,
+          help: "Flag whether the new version will be appended to the history")
     var appendHistory: Bool = true
 }
 

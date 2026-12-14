@@ -53,6 +53,10 @@ extension PoieticTool {
                 throw ToolError.IDRequired("composite version")
             }
             
+            if !design.contains(version: keepID, in: compositeID) {
+                throw ToolError.unknownID(keepID, .compositeVersion, "composite \(compositeID)")
+            }
+            
             let removed = design.prune(compositeID, keeping: keepID)
 
             try session.save()

@@ -67,7 +67,7 @@ poietic edit add FlowRate name=expenses formula=50
 
             }
 
-            try session.save()
+            try session.save(appendHistory: options.appendHistory)
 
             infoPrint("Created node \(object.objectID) in plane \(trans.id)")
         }

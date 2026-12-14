@@ -27,22 +27,18 @@ Create a new composite:
 
         @OptionGroup var globalOptions: Options
 
-        @Option(help: "Name of the new composite")
-        var name: String?
-
         @Option(name: [.customLong("id")], help: "Create a composite with given id")
         var requestedID: String?
 
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
             let design = session.design
-            let createdRef: String
 
-            let transaction = design.beginTransaction()
+            let transaction = session.createOrReuseTransaction()
             
             let draft: CompositeDraft
             if let requestedID {
-                guard let compositeID = ObjectID(requestedID) else {
+                guard let compositeID = CompositeID(requestedID) else {
                     throw ToolError.invalidID(requestedID)
                 }
                 guard !design.contains(composite: compositeID) else {
@@ -53,7 +49,6 @@ Create a new composite:
             else {
                 draft = transaction.createComposite()
             }
-            try design.commit(transaction)
 
             try session.save()
 

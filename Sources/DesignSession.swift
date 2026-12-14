@@ -244,7 +244,7 @@ class DesignSession {
         return draft
     }
 
-    private func createOrReuseTransaction() -> Transaction {
+    func createOrReuseTransaction() -> Transaction {
         if let transaction {
             return transaction
         }
