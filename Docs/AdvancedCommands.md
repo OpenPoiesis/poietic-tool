@@ -4,45 +4,54 @@ Advanced option summary:
 
 | Option | Overview |
 |:----|:----|
-| `--plane PLANE` | base edits on an existing plane by ID or name |
-| `--replace NAME` | replace existing named plane, discarding the old one |
-| `--no-append-history` | do not add the resulting edited plane to the undo/redo history |
+| `--composite COMPOSITE` | Base edits on a composite version by ID; a composite ID selects its current version from history |
+| `--composite-version ID` | Undo or redo to the nearest history point selecting this composite version |
+| `--history-point ID` | Undo or redo to this history point |
+| `--no-append-history` | Do not add the resulting edited version to the undo/redo history |
+| `--keep ID` | Keep this composite version when pruning the history of its composite |
 
-The options are available to most of the `edit` sub-commands.
+The options apply to the commands where they are relevant.
 
 Advanced `edit` sub-commands:
 
 | Command | Overview |
 |:----|:----|
-|`prune-history`| Remove all undo/redo planes from the design, keep only current plane and
-  the planes not in the history |
-|`create-plane`| Create a new plane or derive a copy from existing plane |
-|`remove-plane`| Remove existing plane |
+|`prune-history`| Remove versions of a composite from its history and keep one version |
+|`create-composite`| Create a new composite |
+|`remove-composite`| Remove a composite with all of its versions |
 
-## Named Planes
+## Composite References
 
-The design contains a list of planes with names assigned to them. Those are typically planes used
-by an application and are typically not part of the history. Wherever a plane reference
-is used in the command-line tool, a plane name can be used.
+The design consists of composites and composite versions. A composite ID
+identifies a composite. A composite version ID identifies one immutable version
+of that composite.
 
-Known plane names:
+Commands that select composite content accept `--composite <reference>`. The
+reference can be a composite ID, which selects the current version of that
+composite from history, or a composite version ID. When the option is omitted,
+the current version of the main composite is used.
 
-- `settings` – application settings for the design, such as zoom level, canvas view position, etc.
-    It should contain at least one object of type `DiagramSettings`. See the metamodel, using the
-    `metamodel DiagramSettings` command for more information.
+Named composites are no longer supported. Some older designs assigned names to
+composites; those names are not used by the current tool.
 
-### Replacing Named Planes
+## Undo and Redo Targets
 
-When editing a named plane using `--plane configuration` and it is intended to replace an
-existing plane with the edited one, then `--replace configuration` can be used. The old plane
-will be discarded and removed from the design. History will not be altered.
+By default, `edit undo` and `edit redo` move one step through the history.
+
+They can also return to a selected point:
+
+- `--composite-version ID` returns to the nearest history point that selects the
+  given composite version.
+- `--history-point ID` returns directly to the given history point.
+
+The two options are mutually exclusive.
 
 ## Derive
 
-When editing a plane, a new plane can be derived from a concrete existing plane using
-`--plane PLANE` option. The `PLANE` can be either a plane ID or a plane name.
+When editing, a new composite version is derived from the version selected by
+the `--composite` option. It is committed as a new version of the same composite.
 
 ## Skipping History
 
-When performing edits, result can be added to the design without being added to the undo/redo
-history. Use the `--no-append-history` option.
+When performing edits, the resulting version can be added to the design without
+being added to the undo/redo history. Use the `--no-append-history` option.

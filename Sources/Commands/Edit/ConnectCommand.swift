@@ -80,7 +80,7 @@ extension PoieticTool {
             
             try session.save(appendHistory: options.appendHistory)
 
-            infoPrint("Created edge \(edge.objectID) in plane \(trans.id)")
+            infoPrint("Created edge \(edge.objectID) in composite version \(trans.id)")
         }
     }
 

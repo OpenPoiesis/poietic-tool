@@ -22,34 +22,35 @@ Command summary:
 |:----|:----|
 |`new`| Create an empty design |
 |`info`| Get information about the design |
-|`list`| List design content objects |
+|`list`| List design content |
 |`show`| Describe an object |
-|`validate`| Validate the design for potential errors |
+|`validate`| Validate the design or a composite version |
 |`edit`| Edit an object or a selection of objects _(see subcommands below)_ |
-|`import`| Import a plane into the design |
-|`export`| Export current plane or a collection of objects |
+|`import`| Import a design into a composite version |
+|`export`| Export the current composite version or a collection of objects |
 |`run`| Run the simulation and generate output |
 |`write-dot`| Write a Graphviz DOT file |
-|`metamodel`| Describe the metamodel (various output formats)|
-|`create-library`| Create a library of multiple models |
+|`metamodel`| Describe the metamodel (various output formats) |
+|`builtins`| List built-in functions, operators and variables |
 |`export-svg`| Export design as an SVG diagram |
 
 Edit sub-commands:
 
 | Command | Overview |
 |:----|:----|
-|`set`| Set an attribute value |
-|`undo`| Undo last change |
-|`redo`| Redo undone change |
+|`set`| Set attribute values of an object |
+|`unset`| Remove attribute values from an object |
+|`undo`| Undo the last change or return to a selected history point |
+|`redo`| Redo the last undone change or return to a selected history point |
 |`add`| Create a new node or an unstructured object |
 |`connect`| Create a new connection (edge) between two nodes |
 |`remove`| Remove an object – a node or a connection |
 |`auto-parameters`| Automatically connect parameter nodes: connect required, disconnect unused |
 |`layout`| Lay out objects |
 |`align`| Align objects on canvas |
-|`prune-history`| Remove all undo/redo history |
-|`create-plane`| Create a new plane or derive a copy from existing plane |
-|`remove-plane`| Remove existing plane |
+|`prune-history`| Remove versions of a composite from the history |
+|`create-composite`| Create a new composite |
+|`remove-composite`| Remove a composite with all of its versions |
 
 
 ## Commons
@@ -81,12 +82,22 @@ Multiple commands operating on objects expect an object reference. For example
 the `show` command or any of the `edit` sub-commands. Object reference can be
 given directly either as object ID or as object name.
 
-When an object ID is provided, it must exist in the current plane.
+When an object ID is provided, it must exist in the selected composite version.
 
 When an object name is provided and multiple objects carry the same name, then
 one of the objects is selected arbitrarily. It is advised to reference objects
 by their names only when it is assured that only one object with given name
 exists.
+
+### Composite References
+
+Commands that select composite content accept `--composite <reference>`. The
+reference can be a composite ID, which selects the current version of that
+composite from history, or a composite version ID. When the option is not
+provided, the current version of the main composite is used.
+
+Composite IDs and composite version IDs are both numeric and are not
+interchangeable. Named composites are no longer supported.
 
 ### Metamodel and Object Types
 
@@ -97,20 +108,24 @@ Metamodel Command documentation for more information.
 
 ## New Command
 
-Create a new, empty database. Usage:
+Create a new, empty design.
+
+Usage:
 
 ```bash
-USAGE: poietic new [--design <design>] [--import <import> ...]
+poietic new [--design <design>] [--import <import> ...] [--force] [--create-main]
 ```
 
 Options:
 
-- `-i`, `--import <import>`: Poietic plane to import into the first plane. See
-  `import` command for more information.
+- `-i`, `--import <import>`: Import from existing poietic designs. The current
+  main composite version is used.
+- `--force`: Force rewrite the existing design file.
+- `--create-main`: Create the main composite. Default: `--no-create-main`.
 
-
-During the creation of a new plane the user has an option to import one or
-multiple planes that will be combined into the first plane of the design.
+During creation of a new design the user can import one or more designs. Their
+current main composite versions are combined into the first composite version of
+the new design.
 
 Example:
 
@@ -130,40 +145,50 @@ Get information about the design.
 Usage:
 
 ```bash
-poietic info [--design <design>] [--plane <plane>]
+poietic info [--design <design>] [--composite <composite>]
 ```
 
 Options:
 
-- `--plane <plane>`: Plane ID or name. Default is current.
+- `--composite <composite>`: Composite or composite version ID. Default:
+  current main composite version.
+
+The command reports design counts and, when a composite version is selected,
+information about that version, its contents and simulation time settings.
+History point counts describe the active undo/current/redo chain.
+
 
 ## List Command
 
-List design content objects.
+List design content.
 
 Usage:
 
 ```
-poietic list [--design <design>] [--plane <plane>] [--type <type>] [<list-type>]
+poietic list [--design <design>] [--composite <composite>] [--type <type>] [<list-type>]
 ```
 
-`--plane` Specifies which plane to list. If not specified, the default plane is used.
+`--composite` selects the composite version used by the object list types. If
+not specified, the current main composite version is used.
 
-Lists `--type` types for objects and object-related properties:
+Design-level list types ignore `--composite` and `--type`:
 
-- `all`: List all objects in the design in groups: unstructured objects, nodes and
-   edges. Each entry contains object ID, object type name and object name.
-- `names`: list only names of objects.
+- `composites`: List composite IDs.
+- `versions`: List all composite version IDs.
+- `history`: List history point IDs for undo and redo.
+
+Object list types operate on the selected composite version:
+
+- `all`: List all objects in groups: unstructured objects, nodes and edges.
+  Each entry contains object ID, object type name and object name.
+- `names`: List only names of objects.
 - `formulas`: List arithmetic formulas in the form: `name = formula`, for example
   `growth_goal = capital * 0.1`.
 - `pseudo-equations`: List equations for stocks.
 - `graphical-functions`: List graphical function points.
 
-Lists types for planes:
+`--type` filters object lists by object type name.
 
-- `named-planes`: List of planes that have a name associated, such as application configuration
-- `planes`: List of plane IDs.
-- `history`: List plane IDs for undo and redo history.
 
 ## Show Command
 
@@ -172,7 +197,7 @@ Describe a design object.
 Usage:
 
 ```sh
-poietic show [--design <design>] [--plane <plane>] [--debug] <reference>
+poietic show [--design <design>] [--composite <composite>] [--debug] <reference>
 ```
 
 Arguments:
@@ -181,10 +206,11 @@ Arguments:
 
 Options:
 
-- `--plane <plane>`: Plane to get object from. Default is current plane.
+- `--composite <composite>`: Composite or composite version ID to get the object
+  from. Default: current main composite version.
 - `--debug`: Show detailed debug information.
 
-The text output is grouped by traits of object's type.
+The text output is grouped by traits of the object's type.
 
 Example:
 
@@ -203,14 +229,15 @@ priority            : 0
 z_index             : 0
 ```
 
+
 ## Import Command
 
-Import a plane into the design.
+Import a design into a composite version.
 
 Usage:
 
 ```sh
-poietic import [--design <design>] [--plane <plane>] [--replace <replace>] [--append-history] [--no-append-history] [--identity <identity>] <file-name>
+poietic import [--design <design>] [--composite <composite>] [--append-history] [--no-append-history] [--identity <identity>] <file-name>
 ```
 
 Arguments:
@@ -219,63 +246,69 @@ Arguments:
 
 Options:
 
-- `--plane <plane>`: Plane ID or name to base edits on. If not provided, current is used.
-- `--replace <replace>`: Plane name to replace.
-- `--append-history` / `--no-append-history`: If true, then the plane will be added to history (if not named). Default: `--append-history`.
-- `--identity <identity>`: Object identity mode. Values: `require`, `auto`, `new`. Default: `require`.
+- `--composite <composite>`: Composite or composite version ID to base the import
+  on. If not provided, the current version of the main composite is used.
+- `--append-history` / `--no-append-history`: Append the resulting version to
+  history. Default: `--append-history`.
+- `--identity <identity>`: Object identity mode. Values: `require`, `auto`,
+  `new`. Default: `require`.
 
-Imports a poietic plane file or a bundle into the design. See documentation
-of the plane file or a bundle for more information.
+The command imports the current main composite version from the source design
+into a new version of the selected target composite.
 
 Notes:
 
-- If the imported plane requires explicit object IDs, then the design
-  the plane is being imported to must not contain objects with given IDs.
-- The imported plane must contain only types the design supports.
-- Topology type of the imported objects (node, edge, unstructured) is
-  determined by the target design object types.
+- If the imported content requires explicit object IDs, the target design must
+  not already contain objects with those IDs.
+- The imported content must contain only types the target design supports.
+- Topology type of the imported objects (node, edge, unstructured) is determined
+  by the target design object types.
 
 Current shortcomings, which might be resolved in the future:
 
-- Imported plane has no way to specify edges between its objects and the target
+- Imported content has no way to specify edges between its objects and the target
   design objects.
-- User has no way to ignore imported IDs, this should be an option.
 
 See also: `auto-parameters` subcommand of `edit`.
 
 
 ## Validate Command
 
-Validate design or a single plane.
+Validate the design or a single composite version.
 
 Usage:
 
 ```sh
-poietic validate [--design <design>] [--plane <plane>]
+poietic validate [--design <design>] [--composite <composite>]
 ```
 
 Options:
 
-- `--plane <plane>`: Plane to be validated. Default: current plane.
+- `--composite <composite>`: Composite or composite version ID to validate.
+  Default: current main composite version.
+
 
 ## Export Command
 
-Export current plane or a collection of objects.
+Export the current composite version or a collection of objects.
 
 Usage:
 
 ```sh
-poietic export [--design <design>] [--plane <plane>] [--output <output>] [<references> ...]
+poietic export [--design <design>] [--composite <composite>] [--output <output>] [<references> ...]
 ```
 
 Arguments:
 
-- `<references>`: List of references of objects to be exported. Default: all objects in a plane.
+- `<references>`: List of references of objects to be exported. Default: all
+  objects in a composite version.
 
 Options:
 
-- `--plane <plane>`: Plane to be exported. Default: current plane.
-- `-o, --output <output>`: Output path. Default or '-' is standard output.
+- `--composite <composite>`: Composite or composite version ID to export.
+  Default: current main composite version.
+- `-o, --output <output>`: Output path. Default or `-` is standard output.
+
 
 ## Run Command
 
@@ -286,38 +319,48 @@ Usage:
 ```
 poietic run [--design <design>] \
     [--start-time <start-time>] \
-    [--steps <steps>] \
-    [--time-delta <time-delta>] \
+    [--final-time <final-time>] \
+    [--time-step <time-step>] \
     [--solver <solver>] \
     [--output-format <output-format>] \
     [--variable <variable> ...] \
     [--all-variables] \
+    [--name-format <name-format>] \
     [--parameter <parameter> ...] \
-    [--plane <plane>] \
+    [--composite <composite>] \
     [--output <output>]
 ```
 
 Options:
 
-- `--start-time <start-time>`: Initial time, overrides design-specified initial time.
-- `-s, --steps <steps>`: Maximum number of steps to run, before final-time is reached.
-- `-t, --time-delta <time-delta>`: Time delta, overrides design-specified time delta.
-- `--solver <solver>`: Type of the solver to be used for computation. Default: `euler`.
+- `--start-time <start-time>`: Initial time. Overrides the design-specified
+  initial time.
+- `--final-time <final-time>`: Final simulation time. Overrides the
+  design-specified final time.
+- `-s, --steps <steps>`: Maximum number of steps to run before final time is
+  reached. Deprecated.
+- `-t, --time-step <time-step>`: Time step. Overrides the design-specified time
+  step.
+- `--solver <solver>`: Type of solver to use. Default: `euler`.
 - `-f, --output-format <output-format>`: Output format, see below.
-- `-V, --variable <variable>`: Variables to observe in the output; can be object IDs or object names.
-  If not specified: time plus all object variables.
-- `--all-variables`: Include internal and all built-in variables when no --variable is given.
-- `-p, --parameter <parameter>`: Override a node value ('name=value').
-  Stocks get a new initial value;
-  other nodes are currently affected only at t=0 and then recomputed from their formula
-- `--plane <plane>`: Plane name or ID to run. Default: current plane.
-- `-o, --output <output>`: Output path. Default or '-' is standard output.
+- `-V, --variable <variable>`: Variables to observe in the output. If not
+  specified: time plus all object variables.
+- `--all-variables`: Include internal and all built-in variables when no
+  `--variable` is given.
+- `--name-format <name-format>`: Format of output variable names. Values:
+  `normalized`, `display`. Default: `display`.
+- `-p, --parameter <parameter>`: Override a node value ('name=value'). Stocks
+  get a new initial value; other nodes are currently affected only at t=0 and
+  then recomputed from their formula.
+- `--composite <composite>`: Composite or composite version ID to run. Default:
+  current main composite version.
+- `-o, --output <output>`: Output path. Default or `-` is standard output.
 
 Output formats:
 
-- `csv`: Create a CSV file where columns represent either builtin-variables
-  (such as time) or value of one simulation object (stock, flow, auxiliary.
-  Column names are object or variable names. Row is a simulation step.
+- `csv`: Create a CSV file where columns represent either built-in variables
+  (such as time) or the value of one simulation object (stock, flow, auxiliary).
+  Column names are object or variable names. A row is a simulation step.
 - `gnuplot`: Create an output for chart objects, one gnuplot file per chart,
   to be processed later by [gnuplot](http://gnuplot.info).
 
@@ -343,39 +386,48 @@ To process the generated gnuplot files run: `gnuplot *.gnuplot`.
 
 There are multiple commands for model editing:
 
-- `set`: Set an attribute value
-- `undo`: Undo last change
-- `redo`: Redo undone change
+- `set`: Set attribute values of an object
+- `unset`: Remove attribute values from an object
+- `undo`: Undo the last change or return to a selected history point
+- `redo`: Redo the last undone change or return to a selected history point
 - `add`: Create a new node or an unstructured object
 - `connect`: Create a new connection (edge) between two nodes
 - `remove`: Remove an object – a node or a connection
 - `auto-parameters`: Automatically connect parameter nodes: connect required, disconnect unused
 - `layout`: Lay out objects
 - `align`: Align objects on canvas
-- `prune-history`: Remove all undo/redo history
-- `create-plane`: Create a new plane or derive a copy from existing plane
-- `remove-plane`: Remove existing plane
+- `prune-history`: Remove versions of a composite from the history
+- `create-composite`: Create a new composite
+- `remove-composite`: Remove a composite with all of its versions
+
+Most edit commands accept:
+
+- `--composite <composite>`: Composite or composite version ID to base the edit
+  on. If not provided, the current version of the main composite is used.
+- `--append-history` / `--no-append-history`: Append the resulting version to
+  history. Default: `--append-history`.
 
 All edit commands alter the history which can be reversed. The editing commands
 are not destructive to the design, simply use `undo` and `redo` edit commands
 to revert undesired changes.
 
+
 ### Set Attribute Command
 
-Set an attribute value.
+Set one or more attribute values of an object.
 
 Usage:
 
 ```sh
-poietic edit set [--design <design>] [--plane <plane>] [--replace <replace>] [--append-history] [--no-append-history] <reference> <attribute-name> <value>
+poietic edit set [--design <design>] [--composite <composite>] [--append-history] [--no-append-history] <reference> <assignments> ...
 ```
 
 Arguments:
 
-- `reference`: ID or a name of an object to be modified. See the section
+- `<reference>`: ID or a name of an object to be modified. See the section
   about object references for more information.
-- `attribute-name`: Name of the attribute to be set.
-- `value`: Attribute value to be set.
+- `<assignments>`: One or more attribute assignments in the form
+  `attribute=value`.
 
 The type of the attribute is determined by the object type. The following rules
 apply:
@@ -387,19 +439,63 @@ apply:
 - If the type is an array, then the value string is a JSON representation of
   the array, for example: `"[10, 20, 30, 40]"`
 
+Examples:
+
+```sh
+poietic edit set account formula=100 color=azure
+poietic edit set account position="[100, 150]"
+```
+
+### Unset Attribute Command
+
+Remove one or more attribute values from an object.
+
+Usage:
+
+```sh
+poietic edit unset [--design <design>] [--composite <composite>] [--append-history] [--no-append-history] <reference> <names> ...
+```
+
+Arguments:
+
+- `<reference>`: ID or a name of an object to be modified.
+- `<names>`: Names of the attributes to remove.
+
+
 ### Undo Command
 
-Undo last change.
+Undo the last change or return to a selected history point.
 
-The previous plane in the history will become the current plane. All planes
-that are undone are preserved until a next change. On a change, the planes
-held in the undo-buffer are removed.
+Usage:
+
+```sh
+poietic edit undo [--design <design>] [--composite-version <composite-version>] [--history-point <history-point>]
+```
+
+Options:
+
+- `--composite-version <composite-version>`: Return to the nearest history point
+  selecting the given composite version.
+- `--history-point <history-point>`: Return to the given history point.
+
+The two target options are mutually exclusive. Without either option, the last
+change is undone. Undone points are preserved until a new change is made. The
+command prints the reached history point and main composite version.
 
 ### Redo Command
 
-Redo last undone change.
+Redo the last undone change or return to a selected history point.
 
-The next plane in the history after the current plane will become current.
+Usage:
+
+```sh
+poietic edit redo [--design <design>] [--composite-version <composite-version>] [--history-point <history-point>]
+```
+
+Options are the same as for `undo`. Without a target option, the next undone
+change is redone. The command prints the reached history point and main
+composite version.
+
 
 ### Add Object Command
 
@@ -408,7 +504,7 @@ Create a new node or an unstructured object.
 Usage:
 
 ```sh
-poietic edit add [--design <design>] [--plane <plane>] [--replace <replace>] [--append-history] [--no-append-history] <type-name> [<attribute-assignments> ...]
+poietic edit add [--design <design>] [--composite <composite>] [--append-history] [--no-append-history] <type-name> [<attribute-assignments> ...]
 ```
 
 Examples:
@@ -449,7 +545,7 @@ Create a new connection (edge) between two nodes.
 Usage:
 
 ```sh
-poietic edit connect [--design <design>] [--plane <plane>] [--replace <replace>] [--append-history] [--no-append-history] <type-name> <origin> <target>
+poietic edit connect [--design <design>] [--composite <composite>] [--append-history] [--no-append-history] <type-name> <origin> <target> [<attribute-assignments> ...]
 ```
 
 Arguments:
@@ -457,11 +553,10 @@ Arguments:
 - `type-name`: Type of the connection to be created
 - `origin`: Reference to the connection's origin node
 - `target`: Reference to the connection's target node
+- `<attribute-assignments>`: Optional attributes in the form `attribute=value`
 
-See section about Object References for more information.
-
-_Note:_ To set attributes on an edge use the `edit set` command. Currently it is
-not possible to set attributes during edge creation.
+See section about Object References for more information. Attributes can also be
+set after creation with the `edit set` command.
 
 
 ### Remove Command
@@ -470,7 +565,7 @@ Remove an object – a node or a connection.
 
 Usage: 
 ```sh
-poietic edit remove [--design <design>] [--plane <plane>] [--replace <replace>] [--append-history] [--no-append-history] <reference>
+poietic edit remove [--design <design>] [--composite <composite>] [--append-history] [--no-append-history] <reference>
 ```
 
 Arguments:
@@ -485,7 +580,7 @@ all the edges are removed as well.
 Automatically connect parameter nodes: connect required, disconnect unused.
 
 ```sh
-poietic edit auto-parameters [--design <design>] [--plane <plane>] [--replace <replace>] [--append-history] [--no-append-history] [--verbose]
+poietic edit auto-parameters [--design <design>] [--composite <composite>] [--append-history] [--no-append-history] [--verbose]
 ```
 
 Options:
@@ -511,7 +606,7 @@ _Note_: This is a preview feature. Use with caution.
 Usage:
 
 ```sh
-poietic edit layout [--design <design>] [--plane <plane>] [--replace <replace>] [--append-history] [--no-append-history] [--layout <layout>] [<references> ...]
+poietic edit layout [--design <design>] [--composite <composite>] [--append-history] [--no-append-history] [--layout <layout>] [<references> ...]
 ```
 
 Arguments:
@@ -536,7 +631,7 @@ function to full satisfaction.
 Usage:
 
 ```sh
-poietic edit align [--design <design>] [--plane <plane>] [--replace <replace>] [--append-history] [--no-append-history] <mode> [--spacing <spacing>] <references> ...
+poietic edit align [--design <design>] [--composite <composite>] [--append-history] [--no-append-history] <mode> [--spacing <spacing>] <references> ...
 ```
 
 Arguments:
@@ -558,45 +653,52 @@ Alignment modes:
 
 ### Prune History Command
 
-Remove all planes in the undo/redo history and keep just the current plane.
+Remove all versions of a composite except the kept version. The kept version
+defaults to the current version. Other composites remain untouched.
 
 Usage:
 
 ```sh
-poietic edit prune-history [--design <design>]
-```
-
-### Create Plane Command
-
-Create a new plane or derive a copy from existing plane.
-
-Usage:
-
-```sh
-poietic edit create-plane [--design <design>] [--derive <derive>] [--name <name>] [--id <id>] [--force] [--append-history]
+poietic edit prune-history [--design <design>] [--composite <composite>] [--keep <keep>]
 ```
 
 Options:
 
-- `--derive <derive>`: Derive an existing plane.
-- `--name <name>`: Create a named plane with given name.
-- `--id <id>`: Create a plane with given id.
-- `--force`: Replace existing named plane.
-- `--append-history`: Append plane to the undo history.
+- `--composite <composite>`: Composite or composite version ID to prune. If not
+  provided, the main composite is used.
+- `--keep <keep>`: Composite version ID to keep. Default: current version of the
+  selected composite.
 
-### Remove Plane Command
 
-Remove a plane.
+### Create Composite Command
+
+Create a new composite.
 
 Usage:
 
 ```sh
-poietic edit remove-plane [--design <design>] <references> ...
+poietic edit create-composite [--design <design>] [--id <id>]
+```
+
+Options:
+
+- `--id <id>`: Create a composite with given ID.
+
+
+### Remove Composite Command
+
+Remove a composite with all of its versions.
+
+Usage:
+
+```sh
+poietic edit remove-composite [--design <design>] <references> ...
 ```
 
 Arguments:
 
-- `<references>`: IDs or names of planes to be removed.
+- `<references>`: IDs of composites to be removed.
+
 
 ## Metamodel Command
 
@@ -701,30 +803,6 @@ poietic metamodel -f html > metamodel.html
 ```
 
 
-## Create Library Command
-
-Create a library info referencing multiple models. The command creates a
-library description from a given list of design files. The library info is used
-by the Poietic Server (preview).
-
-_Note_: This is a preview feature. Use with caution.
-
-Use:
-
-```sh
-poietic create-library [--output-file <output-file>] <designs> ...
-```
-
-The command takes a list of design files (_important_: not a list of planes).
-The command extracts `DesignInfo` from the designs. If multiple instances of
-`DesignInfo` are present, then one is chosen arbitrarily.
-
-
-See also: [Poietic Server](https://github.com/OpenPoiesis/poietic-server)
-(preview package, unstable).
-
-
-
 ## Write Graphviz Dot File Command
 
 Write a [Graphviz](https://graphviz.org) DOT file.
@@ -740,7 +818,7 @@ poietic write-dot [--design <design>] \
                     [--output <output>] \
                     [--label-attribute <label-attribute>] \
                     [--missing-label <missing-label>] \
-                    [--plane <plane>]
+                    [--composite <composite>]
 ```
 
 Options:
@@ -752,7 +830,7 @@ Options:
    as node label (default: id).
 - `-m, --missing-label <missing-label>`: Label used if the node has no label
    attribute (default: `(none)`)
-- `--plane <plane>`: Plane ID or name.
+- `--composite <composite>`: Composite or composite version ID.
 
 Practical options:
 - Use `-l name` to display node name
@@ -775,7 +853,7 @@ Export design as an SVG diagram.
 Usage:
 
 ```sh
-poietic export-svg [--design <design>] [--output <output>] [--pictogram-scale <pictogram-scale>] [--pictogram-line-width <pictogram-line-width>] [--zoom <zoom>] [--plane <plane>] [--pictograms <pictograms>]
+poietic export-svg [--design <design>] [--output <output>] [--pictogram-scale <pictogram-scale>] [--pictogram-line-width <pictogram-line-width>] [--zoom <zoom>] [--composite <composite>] [--pictograms <pictograms>]
 ```
 
 Options:
@@ -784,7 +862,7 @@ Options:
 - `--pictogram-scale <pictogram-scale>`: Scale of pictograms (default: 0.5).
 - `--pictogram-line-width <pictogram-line-width>`: Scale of pictograms (default: 1.0).
 - `--zoom <zoom>`: Zoom level in % (default: 100.0).
-- `--plane <plane>`: Plane name or ID. Default: current plane.
+- `--composite <composite>`: Composite or composite version ID. Default: current main composite version.
 - `--pictograms <pictograms>`: File with pictogram collection.
 
 
@@ -805,6 +883,5 @@ The nice to have commands and functionalities:
 - `compare` or `diff` – compare two designs
 - `merge` merge two or more designs, with rules and conflict resolution
 - `edit change-type` – change object type
-- `edit unset` - remove an attribute
 - more input/output in JSON or CSV format
 

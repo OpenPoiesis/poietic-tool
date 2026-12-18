@@ -19,8 +19,8 @@ extension PoieticTool {
             = CommandConfiguration(abstract: "Describe an object")
         @OptionGroup var options: Options
 
-        @Option(name: [.customLong("plane")], help: "Plane to get object from. Default is current plane")
-        var planeRef: String?
+        @Option(name: [.customLong("composite")], help: "Composite or composite version ID to get object from. Default: current main composite version.")
+        var compositeRef: String?
         
         @Flag(name: [.customLong("debug")], help: "Show detailed debug information")
         var debug: Bool = false
@@ -30,7 +30,7 @@ extension PoieticTool {
         
         mutating func run() throws {
             let session = try DesignSession(location: options.designLocation)
-            let composite = try session.version(planeRef)
+            let composite = try session.version(compositeRef)
             
             guard let object = composite.object(stringReference: reference) else {
                 throw ToolError.unknownObject(reference)

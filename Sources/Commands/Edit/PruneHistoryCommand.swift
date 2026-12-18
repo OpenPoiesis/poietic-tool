@@ -8,18 +8,19 @@
 @preconcurrency import ArgumentParser
 import PoieticCore
 
-// TODO: Allow "smart" pruning options, such as only non-simulation related changes (position/style); requires plane diffing
+// TODO: Allow "smart" pruning options, such as only non-simulation related changes (position/style); requires composite version diffing
 
 extension PoieticTool {
     struct PruneHistory: ParsableCommand {
         static let configuration
             = CommandConfiguration(
                 commandName: "prune-history",
-                abstract: "Remove all planes in the undo/redo history and keep just the current plane. Other non-history related planes remain untouched."
+                abstract: "Remove all composite versions in the undo/redo history and keep just the current version. Other composites remain untouched."
             )
 
         @OptionGroup var globalOptions: Options
-        @Option(name: [.customLong("id")], help: "Prune history of given composite. If not provided, main will be considered.")
+        @Option(name: [.customLong("composite")],
+                help: "Composite or composite version ID whose history is pruned. If not provided, the main composite is used.")
         var compositeRef: String?
 
         @Option(name: [.customLong("keep")], help: "Keep composite version with given ID. Must be within the pruned composite.")
@@ -32,7 +33,16 @@ extension PoieticTool {
             
             let compositeID: CompositeID
             if let compositeRef {
-                compositeID = try session.compositeID(compositeRef)
+                if let id = CompositeID(compositeRef), design.contains(composite: id) {
+                    compositeID = id
+                }
+                else if let versionID = CompositeVersionID(compositeRef),
+                        let version = design.compositeVersion(versionID) {
+                    compositeID = version.compositeID
+                }
+                else {
+                    throw ToolError.unknownComposite(compositeRef)
+                }
             }
             else if let id = design.mainCompositeID {
                 compositeID = id
@@ -46,8 +56,8 @@ extension PoieticTool {
                 let version = try session.version(keepRef)
                 keepID = version.id
             }
-            else if let id = design.currentVersionID {
-                keepID = id
+            else if let version = design.currentCompositeVersion(of: compositeID) {
+                keepID = version.id
             }
             else {
                 throw ToolError.IDRequired("composite version")

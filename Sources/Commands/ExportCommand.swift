@@ -17,18 +17,18 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
 
-        @Option(name: [.customLong("plane")], help: "Plane to be exported. Default: current plane.")
-        var planeReference: String?
+        @Option(name: [.customLong("composite")], help: "Composite or composite version ID to export. Default: current main composite version.")
+        var compositeReference: String?
 
         @Option(name: [.customLong("output"), .customShort("o")], help: "Output path. Default or '-' is standard output.")
         var outputPath: String = "-"
 
-        @Argument(help: "List of references of objects to be exported. Default: all objects in a plane.")
+        @Argument(help: "List of references of objects to be exported. Default: all objects in a composite version.")
         var references: [String] = []
 
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
-            let composite = try session.setVersion(planeReference)
+            let composite = try session.setVersion(compositeReference)
 
             let extractor = DesignExtractor()
             let rawObjects: [RawObject]

@@ -11,15 +11,15 @@ import PoieticFlows
 extension PoieticTool {
     struct Validate: ParsableCommand {
         static let configuration
-            = CommandConfiguration(abstract: "Validate design or a single plane")
+            = CommandConfiguration(abstract: "Validate design or a single composite version")
         @OptionGroup var options: Options
 
-        @Option(name: [.customLong("plane")], help: "Plane to be validated. Default: current plane.")
-        var planeReference: String?
+        @Option(name: [.customLong("composite")], help: "Composite or composite version ID to validate. Default: current main composite version.")
+        var compositeReference: String?
 
         mutating func run() throws {
             let session = try DesignSession(location: options.designLocation)
-            try session.setVersion(planeReference)
+            try session.setVersion(compositeReference)
             let world = session.world
             
             try world.run(schedule: PlanSchedule.self)
@@ -29,7 +29,7 @@ extension PoieticTool {
                 throw ToolError.designIssues(world.issues)
             }
 
-            infoPrint("Plane is valid.")
+            infoPrint("Composite version is valid.")
         }
     }
 }

@@ -43,34 +43,35 @@ Command summary:
 |:----|:----|
 |`new`| Create an empty design |
 |`info`| Get information about the design |
-|`list`| List design content objects |
+|`list`| List design content |
 |`show`| Describe an object |
-|`validate`| Validate the design for potential errors |
+|`validate`| Validate the design or a composite version |
 |`edit`| Edit an object or a selection of objects _(see subcommands below)_ |
-|`import`| Import a plane into the design |
-|`export`| Export current plane or a collection of objects |
+|`import`| Import a design into a composite version |
+|`export`| Export the current composite version or a collection of objects |
 |`run`| Run the simulation and generate output |
 |`write-dot`| Write a Graphviz DOT file |
-|`metamodel`| Describe the metamodel (various output formats)|
-|`create-library`| Create a library of multiple models |
-|`export-svg`| Export design as a SVG diagram |
+|`metamodel`| Describe the metamodel (various output formats) |
+|`builtins`| List built-in functions, operators and variables |
+|`export-svg`| Export design as an SVG diagram |
 
 Edit sub-commands:
 
 | Command | Overview |
 |:----|:----|
-|`set`| Set an attribute value |
-|`undo`| Undo last change |
-|`redo`| Redo undone change |
+|`set`| Set attribute values of an object |
+|`unset`| Remove attribute values from an object |
+|`undo`| Undo the last change or return to a selected history point |
+|`redo`| Redo the last undone change or return to a selected history point |
 |`add`| Create a new node or an unstructured object |
 |`connect`| Create a new connection (edge) between two nodes |
 |`remove`| Remove an object – a node or a connection |
 |`auto-parameters`| Automatically connect parameter nodes: connect required, disconnect unused |
 |`layout`| Lay out objects |
 |`align`| Align objects on canvas |
-|`prune-history`| Remove all undo/redo history |
-|`create-plane`| Create a new plane or derive a copy from existing plane |
-|`remove-plane`| Remove existing plane |
+|`prune-history`| Remove versions of a composite from the history |
+|`create-composite`| Create a new composite |
+|`remove-composite`| Remove a composite with all of its versions |
 
 Use `--help` with a desired command to learn more.
 

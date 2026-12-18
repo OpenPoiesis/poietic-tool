@@ -13,13 +13,13 @@ import PoieticFlows
 extension PoieticTool {
     struct Import: ParsableCommand {
         static let configuration
-            = CommandConfiguration(abstract: "Import a plane into the design")
+            = CommandConfiguration(abstract: "Import a design into a composite version")
         
         @OptionGroup var globalOptions: Options
         @OptionGroup var options: EditOptions
 
-        // TODO: Specify which plane to import from a multi-plane file
-        // TODO: Fail on multi-plane file without current plane
+        // TODO: Specify which composite version to import from a multi-composite file
+        // TODO: Fail on multi-composite file without current version
         enum IdentityMode: String, CaseIterable, ExpressibleByArgument{
             case require = "require" // requireProvided
             case auto = "auto" // preserveOrCreate

@@ -54,8 +54,8 @@ extension PoieticTool {
             }
         }
         
-        @Option(name: [.customLong("plane")], help: "List objects in plane (ID or name). If not provided, current is used.")
-        var planeRef: String?
+        @Option(name: [.customLong("composite")], help: "Composite or composite version ID to list. Default: current main composite version.")
+        var compositeRef: String?
 
         @Option(name: [.customLong("type")], help: "Filter list objects by type (when applicable)")
         var typeName: String?
@@ -69,7 +69,7 @@ extension PoieticTool {
             case .design:
                 try listDesign(session.design)
             case .composite:
-                let composite = try session.setVersion(planeRef)
+                let composite = try session.setVersion(compositeRef)
                 try listComposite(composite, world: session.world)
             }
         }

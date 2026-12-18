@@ -21,46 +21,49 @@ enum DiagramSchedule: ScheduleLabel {}
 /// Usage:
 ///
 /// - Session starts with ``init(url:design:)``.
-/// - ``setPlane(reference:)`` resolves and sets the world's plane.
+/// - ``setVersion(_:)`` resolves and sets the world's composite version.
 /// - A session without a transaction needs no explicit ending.
-/// - The session owns **one** transaction created by ``createTransaction(deriving:)`` or ``createTransaction()``.
-/// - Session is concluded with ``save(replacing:appendHistory:)``, which accept pending transaction
-///   (if any) + persist the design. On failed accept, print design errors and throw.
+/// - The session owns **one** transaction created by ``createDraft(deriving:)`` or
+///   ``createDraft(composite:)``.
+/// - Session is concluded with ``save(appendHistory:)``, which commits the pending
+///   transaction (if any) and persists the design. On a failed commit, print design
+///   errors and throw.
 ///
 /// ## Examples
 ///
-/// Typical command that uses a plane contains the following option:
+/// Typical command that selects a composite version contains the following option:
 ///
 /// ```
-/// @Option(name: [.customLong("plane")],
-///         help: "Plane to get object from. Default is current plane")
-/// var planeReference: String?
+/// @Option(name: [.customLong("composite")],
+///         help: "Composite or composite version ID. Default: current main composite version.")
+/// var compositeReference: String?
 /// ```
 ///
-/// Read-only commands get the plane and use the plane directly or world with the plane:
+/// Read-only commands get the composite version and use it directly or use the
+/// world with that version:
 ///
 /// ```swift
 /// let session = try DesignSession(location: options.designLocation)
-/// let plane = try session.setPlane(planeReference)
+/// let version = try session.setVersion(compositeReference)
 ///
-/// // Use plane ...
+/// // Use version ...
 ///
 /// // Run systems, query entities and components, ...
 /// session.world.run(systems: ...)
 /// ```
 ///
-/// Commands that edit planes:
+/// Commands that edit composite versions:
 ///
 /// ```swift
 /// let session = try DesignSession(location: options.designLocation)
-/// // Begin editing session by creating a transaction
-/// let trans = try session.createTransaction(planeReference)
+/// // Begin editing by creating a draft derived from the selected version.
+/// let draft = try session.createDraft(deriving: compositeReference)
 ///
 /// // Make changes ...
-/// let object = trans.mutate(...)
+/// let object = draft.mutate(...)
 /// object["name"] = "New Name"
 ///
-/// // Accept transaction and persist the design
+/// // Commit the transaction and persist the design
 /// session.save()
 /// ```
 ///
@@ -154,7 +157,7 @@ class DesignSession {
     ///
     ///
     /// If reference is not provided: try to use current version of the main composite.
-    /// Use this method to get a plane by user-provided reference.
+    /// Use this method to get a composite version by user-provided reference.
     ///
     func version(_ reference: String? = nil) throws (ToolError) -> CompositeVersion {
         if let reference {
@@ -186,9 +189,9 @@ class DesignSession {
         }
     }
 
-    /// Set a design plane by reference and populate the world.
+    /// Set a design composite version by reference and populate the world.
     ///
-    /// See ``plane(_:)`` for more information about reference rules.
+    /// See ``version(_:)`` for more information about reference rules.
     ///
     @discardableResult
     func setVersion(_ reference: String? = nil) throws (ToolError) -> CompositeVersion {
@@ -197,21 +200,18 @@ class DesignSession {
         return version
     }
     
-    /// Create a new transaction deriving a plane with given reference.
+    /// Create a composite draft deriving the version selected by reference.
     ///
-    /// If the reference is `nil` then current plane is tried, if there is no current plane
-    /// then the only plane in design is used. If the design has multiple planes, the function
-    /// throws.
+    /// The reference is resolved by ``version(_:)``: a composite version ID selects
+    /// that version, while a composite ID selects its current version from the
+    /// history. If the reference is `nil`, the current main composite version is
+    /// used. This function requires an existing composite version.
     ///
-    /// - Note: This function differs from the ``createTransaction()`` in the way that on
-    ///   `nil` references it is checking for defaults. This function _requires_ an existing
-    ///   plane.
+    /// - Throws ``ToolError/unknownComposite(_:)`` when the reference cannot be
+    ///   resolved, or ``ToolError/compositeReferenceRequired`` when there is no
+    ///   current main composite version.
     ///
-    /// - Throws ``ToolError/unknownPlane(_:)`` when the plane is not found or
-    ///   ``ToolError/planeRequired`` if there are no planes in the design or more than one plane
-    ///   without current plane set.
-    ///
-    /// - SeeAlso: ``createTransaction()``
+    /// - SeeAlso: ``createDraft(composite:)``, ``createOrReuseTransaction()``
     ///
     func createDraft(deriving reference: String?) throws (ToolError) -> CompositeDraft {
         let trans = self.createOrReuseTransaction()
@@ -220,9 +220,11 @@ class DesignSession {
         return draft
     }
 
-    /// Create transaction without deriving any existing plane.
+    /// Create a composite draft for an existing composite or a new composite.
     ///
-    /// Function does not require any planes to exist in the design.
+    /// A reference, when provided, is a composite ID. Without a reference, the
+    /// main composite is used; if there is no main composite, a new one is created.
+    /// The function does not require any composite to exist in the design.
     ///
     func createDraft(composite reference: String? = nil) throws (ToolError) -> CompositeDraft {
         let trans = self.createOrReuseTransaction()
@@ -266,10 +268,10 @@ class DesignSession {
         }
     }
     
-    /// Try to accept a plane in the modeller design.
+    /// Try to commit a transaction in the modeller design.
     ///
-    /// Tries to accept the plane. If the plane contains constraint violations, then
-    /// the violations are printed out in a more human-readable format.
+    /// If a draft contains constraint violations, the violations are printed out in
+    /// a more human-readable format.
     ///
     private func _commit(_ transaction: Transaction, appendHistory: Bool = true) throws (ToolError) {
         do {

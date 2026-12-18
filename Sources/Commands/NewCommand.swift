@@ -20,7 +20,7 @@ extension PoieticTool {
         @OptionGroup var globalOptions: Options
 
         @Option(name: [.customLong("import"), .customShort("i")],
-                help: "Import from existing poietic designs. Current plane or the only plane is used.")
+                help: "Import from existing poietic designs. The current main composite version is used.")
         var importPaths: [String] = []
         
         @Flag(name: [.customLong("force")],

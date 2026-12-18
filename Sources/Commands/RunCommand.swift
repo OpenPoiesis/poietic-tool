@@ -81,8 +81,8 @@ extension PoieticTool {
                        help: "Override a node value ('name=value') to a constant. For stocks and other accumulators: used only for initialisation.")
         var overrideValues: [String] = []
 
-        @Option(name: [.customLong("plane")], help: "Plane name or ID to run. Default: current plane")
-        var planeRef: String?
+        @Option(name: [.customLong("composite")], help: "Composite or composite version ID to run. Default: current main composite version.")
+        var compositeRef: String?
 
         /// Path to the output directory.
         /// The generated files are:
@@ -101,7 +101,7 @@ extension PoieticTool {
         
         mutating func run() throws {
             let session = try DesignSession(location: options.designLocation)
-            try session.setVersion(planeRef)
+            try session.setVersion(compositeRef)
             let world = session.world
             
             try world.run(schedule: PlanSchedule.self)

@@ -73,12 +73,12 @@ extension PoieticTool {
                 help: "Label used if the node has no label attribute")
         var missingLabel = "(none)"
         
-        @Option(name: [.customLong("plane")], help: "Plane ID or name")
-        var planeRef: String?
+        @Option(name: [.customLong("composite")], help: "Composite or composite version ID")
+        var compositeRef: String?
         
         mutating func run() throws {
             let session = try DesignSession(location: globalOptions.designLocation)
-            let composite = try session.version(planeRef)
+            let composite = try session.version(compositeRef)
 
             guard let testURL = URL(string: output) else {
                 throw ToolError.malformedLocation(output)

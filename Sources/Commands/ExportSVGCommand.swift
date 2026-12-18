@@ -37,15 +37,15 @@ extension PoieticTool {
         @Option(name: [.customLong("zoom")], help: "Zoom level in %")
         var zoom: Double = 100.0
         
-        @Option(name: [.customLong("plane")], help: "Plane name or ID. Default: current plane")
-        var planeRef: String?
+        @Option(name: [.customLong("composite")], help: "Composite or composite version ID. Default: current main composite version.")
+        var compositeRef: String?
 
         @Option(name: [.customLong("pictograms")], help: "File with pictogram collection")
         var pictogramCollectionPath: String?
 
         mutating func run() throws {
             let session = try DesignSession(location: options.designLocation)
-            try session.setVersion(planeRef)
+            try session.setVersion(compositeRef)
             let world = session.world
             
             guard let testURL = URL(string: output) else {

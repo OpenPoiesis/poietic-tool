@@ -15,7 +15,7 @@ extension PoieticTool {
             = CommandConfiguration(abstract: "Get information about the design")
         @OptionGroup var options: Options
 
-        @Option(name: [.customLong("plane")], help: "Version ID. Default is current.")
+        @Option(name: [.customLong("composite")], help: "Composite or composite version ID. Default: current main composite version.")
         var compositeReference: String?
 
         mutating func run() throws {
@@ -44,17 +44,21 @@ extension PoieticTool {
                 }
             }
             let design = session.design
-            
+            let history = design.history
+            let historyPointCount = history.undoPoints.count
+                + (history.headID == nil ? 0 : 1)
+                + history.redoPoints.count
+
             items += [
                 (nil, nil),
-                ("Total snapshots", "\(session.design.objectVersions.count)"),
+                ("Object versions", "\(session.design.objectVersions.count)"),
 
                 (nil, nil),
-                ("Total composites", "\(session.design.composites.count)"),
-                ("Total composite versions", "\(session.design.compositeVersions.count)"),
-                ("History points", "\(design.history.points.count)"),
-                ("Undoable points", "\(design.history.undoPoints.count)"),
-                ("Redoable points", "\(design.history.redoPoints.count)"),
+                ("Composites", "\(session.design.composites.count)"),
+                ("Composite versions", "\(session.design.compositeVersions.count)"),
+                ("History points", "\(historyPointCount)"),
+                ("Undoable points", "\(history.undoPoints.count)"),
+                ("Redoable points", "\(history.redoPoints.count)"),
                 ("Main composite", design.mainCompositeID.map { "\($0)" } ?? "(not set)"),
             ]
             
@@ -64,7 +68,7 @@ extension PoieticTool {
                     (nil, nil),
                     ("Composite", "\(composite.compositeID)"),
                     ("Version", "\(composite.id)"),
-                    ("All snapshots", "\(composite.objects.count)"),
+                    ("All objects", "\(composite.objects.count)"),
                     ("Nodes", "\(composite.nodeKeys)"),
                     ("Edges", "\(composite.edgeKeys)"),
                     ("Unstructured", "\(unstructuredCount)"),

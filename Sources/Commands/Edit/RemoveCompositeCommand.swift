@@ -1,5 +1,5 @@
 //
-//  RemovePlaneCommand.swift
+//  RemoveCompositeCommand.swift
 //  poietic
 //
 //  Created by Stefan Urbanek on 28/03/2025.

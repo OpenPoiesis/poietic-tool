@@ -1,5 +1,5 @@
 //
-//  CreatePlaneCommand.swift
+//  CreateCompositeCommand.swift
 //  poietic
 //
 //  Created by Stefan Urbanek on 28/03/2025.

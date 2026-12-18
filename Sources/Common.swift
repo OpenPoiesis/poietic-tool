@@ -231,7 +231,7 @@ enum ToolError: Error, CustomStringConvertible {
         case .simulationFailed(_):
             return nil
         case .compositeReferenceRequired:
-            return "Specify --plane"
+            return "Specify --composite"
         case .invalidOption(_, _):
             return nil
         case .invalidID(_):
@@ -355,7 +355,7 @@ extension VariantAtom {
 }
 
 
-// Plane reading
+// Composite reading
 // ====================================================================
 
 /// Get the design URL. The database location can be specified by options,
