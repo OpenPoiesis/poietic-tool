@@ -15,8 +15,8 @@ extension PoieticTool {
             = CommandConfiguration(abstract: "Get information about the design")
         @OptionGroup var options: Options
 
-        @Option(name: [.customLong("plane")], help: "Plane ID or name. Default is current.")
-        var planeReference: String?
+        @Option(name: [.customLong("plane")], help: "Version ID. Default is current.")
+        var compositeReference: String?
 
         mutating func run() throws {
             let session = try DesignSession(location: options.designLocation)
@@ -25,7 +25,7 @@ extension PoieticTool {
                 composite = nil
             }
             else {
-                composite = try session.setVersion(planeReference)
+                composite = try session.setVersion(compositeReference)
             }
             
             var items: [(String?, String?)] = []
@@ -43,24 +43,27 @@ extension PoieticTool {
                     items.append(("License", text))
                 }
             }
+            let design = session.design
             
             items += [
                 (nil, nil),
                 ("Total snapshots", "\(session.design.objectVersions.count)"),
 
                 (nil, nil),
-                ("Total planes", "\(session.design.versions.count)"),
-                ("History planes", "\(session.design.versionHistory.count)"),
-                ("Undoable planes", "\(session.design.undoList.count)"),
-                ("Redoable planes", "\(session.design.redoList.count)"),
-                ("Named planes", "\(session.design.namedComposites.count)"),
+                ("Total composites", "\(session.design.composites.count)"),
+                ("Total composite versions", "\(session.design.compositeVersions.count)"),
+                ("History points", "\(design.history.points.count)"),
+                ("Undoable points", "\(design.history.undoPoints.count)"),
+                ("Redoable points", "\(design.history.redoPoints.count)"),
+                ("Main composite", design.mainCompositeID.map { "\($0)" } ?? "(not set)"),
             ]
             
             if let composite {
                 let unstructuredCount = composite.filter { $0.topology.type == .unstructured }.count
                 items += [
                     (nil, nil),
-                    ("Plane", "\(composite.id)"),
+                    ("Composite", "\(composite.compositeID)"),
+                    ("Version", "\(composite.id)"),
                     ("All snapshots", "\(composite.objects.count)"),
                     ("Nodes", "\(composite.nodeKeys)"),
                     ("Edges", "\(composite.edgeKeys)"),
@@ -77,12 +80,6 @@ extension PoieticTool {
                         ("Time step", "\(params.timeStep)"),
                     ]
                 }
-            }
-            else {
-                items += [
-                    (nil, nil),
-                    ("Current plane", "no current plane"),
-                ]
             }
             
             let formattedItems = formatLabelledList(items)

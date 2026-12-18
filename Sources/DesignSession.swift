@@ -144,40 +144,37 @@ class DesignSession {
         try self.init(url: try designURL(location), design: design)
     }
     
-    /// Get a plane by reference or default plane.
+    /// Get a composite version by reference or the head composite version.
     ///
-    /// If the plane reference is specified: function tries to find a plane with given ID or name.
-    /// If no plane with given reference exists, then it throws ``ToolError/unknownPlane(_:)``.
+    /// If reference is provided:
     ///
-    /// If no plane reference is specified: try to use current plane. If no current plane
-    /// is found, then return the only plane in design. If multiple planes exist in the design,
-    /// then the function throws ``ToolError/planeRequired``
+    /// Try to find composite version with reference as ID. If not found, then try to find
+    /// a composite with given ID and see whether we have a current version marked through
+    /// history. If not, then an error is thrown.
     ///
+    ///
+    /// If reference is not provided: try to use current version of the main composite.
     /// Use this method to get a plane by user-provided reference.
     ///
     func version(_ reference: String? = nil) throws (ToolError) -> CompositeVersion {
         if let reference {
-            // TODO: Add support "current version of given composite ID"
-            if let id = CompositeVersionID(reference), let version = design.version(id) {
+            if let id = CompositeVersionID(reference), let version = design.compositeVersion(id) {
                 return version
             }
-            else if let version = design.namedCompositeVersion(name: reference){
+            if let id = CompositeID(reference),
+               let version = design.currentCompositeVersion(of: id)
+            {
                 return version
             }
             else {
                 throw .unknownComposite(reference)
             }
         }
+        else if let version = design.currentVersion {
+            return version
+        }
         else {
-            if let version = design.currentVersion {
-                return version
-            }
-            else if design.versions.count == 1, let version = design.versions.first {
-                return version
-            }
-            else {
-                throw .planeRequired
-            }
+            throw .compositeReferenceRequired
         }
     }
     func compositeID(_ reference: String) throws (ToolError) -> CompositeID {

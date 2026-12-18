@@ -45,13 +45,9 @@ enum ToolError: Error, CustomStringConvertible {
     case simulationFailed(String)
     
     // Query errors
-    /// Thrown by ``DesignSession/plane(_:)``, usually when option `--plane` is invalid.
     case unknownComposite(String)
     case unknownCompositeVersion(String)
-    /// Thrown by ``DesignSession/plane(_:)`` when no planes was specified, no current plane exists
-    /// and there are no planes or more than one plane in the design
-    // TODO: Review with emptyDesign and noCurrentPlane
-    case planeRequired
+    case compositeReferenceRequired
 
     case unknownObject(String)
     case nodeExpected(String)
@@ -161,8 +157,8 @@ enum ToolError: Error, CustomStringConvertible {
             return "File '\(file)' already exists"
         case .simulationFailed(let message):
             return "Simulation failed: \(message)"
-        case .planeRequired:
-            return "Plane ID or name required"
+        case .compositeReferenceRequired:
+            return "Composite or composite version ID required"
         case .invalidID(let id):
             return "Invalid ID '\(id)'"
         case .duplicateID(let id, let kind):
@@ -205,7 +201,7 @@ enum ToolError: Error, CustomStringConvertible {
         case .unknownCompositeVersion(_):
             return nil
         case .compositeExists(_):
-            return "Use another plane name or ID, or use force to replace existing"
+            return "Use another composite ID, or use force to replace existing"
         case .noChangesToUndo:
             return nil
         case .noChangesToRedo:
@@ -234,7 +230,7 @@ enum ToolError: Error, CustomStringConvertible {
             return nil
         case .simulationFailed(_):
             return nil
-        case .planeRequired:
+        case .compositeReferenceRequired:
             return "Specify --plane"
         case .invalidOption(_, _):
             return nil

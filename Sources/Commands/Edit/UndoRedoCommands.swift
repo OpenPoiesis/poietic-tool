@@ -24,8 +24,7 @@ extension PoieticTool {
                 throw ToolError.noChangesToUndo
             }
             
-            let planeID = session.design.undoList.last!
-            session.design.undo(to: planeID)
+            session.design.undo()
 
             try session.save()
             infoPrint("Did undo")
@@ -50,11 +49,10 @@ extension PoieticTool {
                 throw ToolError.noChangesToRedo
             }
             
-            let planeID = session.design.redoList.first!
-            session.design.redo(to: planeID)
+            session.design.redo()
 
             try session.save()
-            infoPrint("Did redo.")
+            infoPrint("Did redo")
         }
     }
 }

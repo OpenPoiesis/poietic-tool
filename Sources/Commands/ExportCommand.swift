@@ -13,7 +13,7 @@ import PoieticFlows
 extension PoieticTool {
     struct Export: ParsableCommand {
         static let configuration
-            = CommandConfiguration(abstract: "Export current plane or a collection of objects")
+            = CommandConfiguration(abstract: "Export current composite version or a collection of objects")
 
         @OptionGroup var globalOptions: Options
 
@@ -31,9 +31,9 @@ extension PoieticTool {
             let composite = try session.setVersion(planeReference)
 
             let extractor = DesignExtractor()
-            let rawSnapshots: [RawSnapshot]
+            let rawObjects: [RawObject]
             if references.isEmpty {
-                rawSnapshots = composite.objects.map {
+                rawObjects = composite.objects.map {
                     extractor.extract($0)
                 }
             }
@@ -45,11 +45,15 @@ extension PoieticTool {
                     }
                     validIDs.append(object.objectID)
                 }
-                rawSnapshots = extractor.extractPruning(objects: validIDs, composite: composite)
+                rawObjects = extractor.extractPruning(objects: validIDs, composite: composite)
             }
 
-            let rawDesign = extractor.extractStub(session.design)
-            rawDesign.snapshots = rawSnapshots
+            let stub = extractor.extractStub(session.design)
+            let rawDesign = RawDesign(
+                metamodelName: stub.metamodelName,
+                metamodelVersion: stub.metamodelVersion,
+                objects: rawObjects
+            )
             
             let writer = JSONDesignWriter()
             if outputPath == "-" {

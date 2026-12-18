@@ -12,19 +12,22 @@ import PoieticFlows
 extension PoieticTool {
     struct List: ParsableCommand {
         static let configuration
-            = CommandConfiguration(abstract: "List design content objects")
+            = CommandConfiguration(abstract: "List design content")
         @OptionGroup var options: Options
 
-        enum EntityType {
-            case planes
-            case objects
+        enum Scope {
+            case design
+            case composite
         }
         
         enum ListType: String, CaseIterable, ExpressibleByArgument{
             case all = "all"
-            case namedPlanes = "named-planes"
-            case planes
+            // Design
+            case composites
+            case versions
             case history
+            
+            // Current or given composite version
             case names = "names"
             case formulas = "formulas"
             case pseudoEquations = "pseudo-equations"
@@ -35,18 +38,18 @@ extension PoieticTool {
                 ListType.allCases.map { "\($0.rawValue)" }
             }
             
-            var entityType: EntityType {
+            var scope: Scope {
                 switch self {
-                case .all: .objects
+                case .all: .composite
 
-                case .namedPlanes: .planes
-                case .planes: .planes
-                case .history: .planes
+                case .composites: .design
+                case .versions: .design
+                case .history: .design
                     
-                case .formulas: .objects
-                case .graphicalFunctions: .objects
-                case .names: .objects
-                case .pseudoEquations: .objects
+                case .formulas: .composite
+                case .graphicalFunctions: .composite
+                case .names: .composite
+                case .pseudoEquations: .composite
                 }
             }
         }
@@ -62,27 +65,28 @@ extension PoieticTool {
 
         mutating func run() throws {
             let session = try DesignSession(location: options.designLocation)
-            switch listType.entityType {
-            case .planes:
-                try listPlanes(session.design)
-            case .objects:
+            switch listType.scope {
+            case .design:
+                try listDesign(session.design)
+            case .composite:
                 let composite = try session.setVersion(planeRef)
-                try listObjects(session.world, in: composite)
+                try listComposite(composite, world: session.world)
             }
         }
-        func listPlanes(_ design: Design) throws {
+        
+        func listDesign(_ design: Design) throws {
             switch listType {
-            case .namedPlanes:
-                listNamedPlanes(design)
-            case .planes:
-                listPlaneIDs(design)
+            case .composites:
+                listCompositeIDs(design)
+            case .versions:
+                listVersionIDs(design)
             case .history:
                 listHistory(design)
             default:
                 return
             }
         }
-        func listObjects(_ world: World, in composite: CompositeVersion) throws {
+        func listComposite(_ composite: CompositeVersion, world: World) throws {
             let type: ObjectType?
             
             if let typeName  {
@@ -266,29 +270,23 @@ func listGraphicalFunctions(_ composite: some CompositeContent) {
     }
 }
 
-func listNamedPlanes(_ design: Design) {
-    let names = design.namedComposites.keys
-    let sorted = names.sorted {
-        $0.localizedLowercase.lexicographicallyPrecedes($1.localizedLowercase)
-    }
-    for name in sorted {
-        let composite = design.namedCompositeVersion(name: name)!
-        print("\(name) \(composite.id)")
+func listCompositeIDs(_ design: Design) {
+    for composite in design.composites {
+        print("\(composite.compositeID)")
     }
 }
-
-func listPlaneIDs(_ design: Design) {
-    for composite in design.versions {
-        print("\(composite.id)")
+func listVersionIDs(_ design: Design) {
+    for version in design.compositeVersions {
+        print("\(version.id)")
     }
 }
 func listHistory(_ design: Design) {
     print("UNDO")
-    for id in design.undoList {
+    for id in design.history.undoPoints {
         print("\(id)")
     }
     print("REDO")
-    for id in design.redoList {
+    for id in design.history.redoPoints {
         print("\(id)")
     }
 }

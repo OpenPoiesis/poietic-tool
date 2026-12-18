@@ -9,8 +9,6 @@
 @preconcurrency import ArgumentParser
 import PoieticCore
 
-// TODO: Add possibility of using multiple references
-
 extension PoieticTool {
     struct RemoveComposite: ParsableCommand {
         static let configuration

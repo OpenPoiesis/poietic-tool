@@ -77,7 +77,7 @@ func createLibraryItem(fromDesignAt location: String) throws -> DesignLibraryIte
     let session = try DesignSession(url: actualURL)
 
     guard let composite = session.design.currentVersion else {
-        throw ToolError.planeRequired
+        throw ToolError.compositeReferenceRequired
     }
 
     let info = composite.filter(type: BasicDomain.Types.DesignInfo).first?.attributes ?? [:]

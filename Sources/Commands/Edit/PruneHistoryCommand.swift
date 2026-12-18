@@ -52,8 +52,10 @@ extension PoieticTool {
             else {
                 throw ToolError.IDRequired("composite version")
             }
+           
             
-            if !design.contains(version: keepID, in: compositeID) {
+            
+            if !design.contains(compositeVersion: keepID, inComposite: compositeID) {
                 throw ToolError.unknownID(keepID, .compositeVersion, "composite \(compositeID)")
             }
             
