@@ -42,6 +42,7 @@ Command summary:
 | Command | Overview |
 |:----|:----|
 |`new`| Create an empty design |
+|`set-root`| Set or unset a named root composite |
 |`info`| Get information about the design |
 |`list`| List design content |
 |`show`| Describe an object |

@@ -3,8 +3,13 @@
 
 > This is in reverse chronological order – newest at the top.
 
-## Poietic (next)
+## Poietic v0.12 (WIP)
 
+- **Breaking change:** `new` now creates an empty main composite by default. The `--create-main` option was replaced by `--create-empty`/`--no-create-empty` and `--set-main`/`--no-set-main`; use `--no-create-empty` to create a design without composites.
+- `new --import` imports into a composite and sets it as main by default; use `--no-set-main` to leave the imported composite unrooted.
+- **Breaking change:** `edit create-composite` no longer automatically sets the new composite as main. Use the new `--set-main` option or `set-root main` to assign it; otherwise it remains unrooted.
+- New top-level `set-root` command: `set-root NAME COMPOSITE_ID` sets a named root and `set-root --unset NAME` unsets it.
+- `info` now lists roots and works for designs without a main composite.
 - introduced concept of Composites
 - **Breaking change:** composite selection now uses `--composite <composite-or-version-id>` instead of `--plane`. A composite ID selects its current version from history. Named composites are no longer supported.
 - **Breaking change:** `list` uses `composites` and `versions` instead of `named-planes` and `planes`; `list history` lists history point IDs.

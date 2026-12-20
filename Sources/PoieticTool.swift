@@ -34,6 +34,7 @@ struct PoieticTool: ParsableCommand {
             MetamodelCommand.self,
             BuiltinsCommand.self,
             ExportSVG.self,
+            SetRoot.self,
         ]
     )
 }

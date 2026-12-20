@@ -223,7 +223,8 @@ class DesignSession {
     /// Create a composite draft for an existing composite or a new composite.
     ///
     /// A reference, when provided, is a composite ID. Without a reference, the
-    /// main composite is used; if there is no main composite, a new one is created.
+    /// main composite is used;
+    /// 
     /// The function does not require any composite to exist in the design.
     ///
     func createDraft(composite reference: String? = nil) throws (ToolError) -> CompositeDraft {
@@ -254,11 +255,30 @@ class DesignSession {
 
     /// Accept pending transaction and save the design.
     func save(appendHistory: Bool = true) throws (ToolError) {
-        if let transaction {
-            try _commit(transaction, appendHistory: appendHistory)
-            self.transaction = nil
+        try commit(appendHistory: appendHistory)
+        try persist()
+    }
+    
+    /// Try to commit an open transaction.
+    ///
+    /// If a draft contains constraint violations, the violations are printed out in
+    /// a more human-readable format.
+    ///
+    public func commit(appendHistory: Bool = true) throws (ToolError) {
+        guard let transaction else { return }
+        do {
+            try design.commit(transaction, appendHistory: appendHistory)
         }
-        
+        catch {
+            try handleTransactionError(error)
+            throw ToolError.validationFailed
+        }
+        self.transaction = nil
+    }
+    
+    /// Save the design to the store.
+    ///
+    func persist() throws (ToolError) {
         let store = DesignStore(url: url)
         do {
             try store.save(design: design)
@@ -267,22 +287,7 @@ class DesignSession {
             throw ToolError.unableToSaveDesign(error)
         }
     }
-    
-    /// Try to commit a transaction in the modeller design.
-    ///
-    /// If a draft contains constraint violations, the violations are printed out in
-    /// a more human-readable format.
-    ///
-    private func _commit(_ transaction: Transaction, appendHistory: Bool = true) throws (ToolError) {
-        do {
-            try design.commit(transaction, appendHistory: appendHistory)
-        }
-        catch {
-            try handleTransactionError(error)
-            throw ToolError.validationFailed
-        }
-    }
-    
+
     private func handleTransactionError(_ error: CommitError) throws (ToolError) {
         guard let transaction else { return }
         var violationCount: Int = 0

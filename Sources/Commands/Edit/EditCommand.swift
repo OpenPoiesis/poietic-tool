@@ -16,6 +16,8 @@ struct EditOptions: ParsableArguments {
     var appendHistory: Bool = true
 }
 
+// GENERAL RULE: Add only commands that require a transaction, are undoable or modify history.
+
 extension PoieticTool {
     struct Edit: ParsableCommand {
         static let configuration

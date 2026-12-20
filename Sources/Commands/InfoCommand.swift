@@ -24,8 +24,14 @@ extension PoieticTool {
             if session.design.isEmpty {
                 composite = nil
             }
-            else {
+            else if let compositeReference {
                 composite = try session.setVersion(compositeReference)
+            }
+            else if let main = session.design.currentVersion {
+                composite = main
+            }
+            else {
+                composite = nil
             }
             
             var items: [(String?, String?)] = []
@@ -55,12 +61,21 @@ extension PoieticTool {
 
                 (nil, nil),
                 ("Composites", "\(session.design.composites.count)"),
+                ("Main composite", design.mainCompositeID.map { "\($0)" } ?? "(not set)"),
                 ("Composite versions", "\(session.design.compositeVersions.count)"),
                 ("History points", "\(historyPointCount)"),
                 ("Undoable points", "\(history.undoPoints.count)"),
                 ("Redoable points", "\(history.redoPoints.count)"),
-                ("Main composite", design.mainCompositeID.map { "\($0)" } ?? "(not set)"),
             ]
+
+            if !design.roots.isEmpty {
+                let roots = design.roots.map { (name: $0, id: $1.compositeID) }
+                    .sorted { lhs, rhs in lhs.name < rhs.name
+                        
+                    }
+                let text = roots.map { name, id in "\(name):\(id)" }.joined(separator: " ")
+                items.append(("Roots", text))
+            }
             
             if let composite {
                 let unstructuredCount = composite.filter { $0.topology.type == .unstructured }.count

@@ -21,6 +21,7 @@ Command summary:
 | Command | Overview |
 |:----|:----|
 |`new`| Create an empty design |
+|`set-root`| Set or unset a named root composite |
 |`info`| Get information about the design |
 |`list`| List design content |
 |`show`| Describe an object |
@@ -94,10 +95,24 @@ exists.
 Commands that select composite content accept `--composite <reference>`. The
 reference can be a composite ID, which selects the current version of that
 composite from history, or a composite version ID. When the option is not
-provided, the current version of the main composite is used.
+provided, the current version of the main composite is used. If the main
+composite is not set, an explicit reference is required.
 
 Composite IDs and composite version IDs are both numeric and are not
 interchangeable. Named composites are no longer supported.
+
+### Roots
+
+Roots are named references to composites stored with the design. The root named
+`main` identifies the main model composite used when a command does not specify
+a composite. Other roots are available for application use.
+
+Use `set-root` to set or unset them and `info` to list them.
+A root can be set to any existing composite
+
+**Important**: setting `main` does not select a composite version,
+so if the target composite does not have a current version in history,
+commands will still need an explicit `--composite` reference.
 
 ### Metamodel and Object Types
 
@@ -113,29 +128,80 @@ Create a new, empty design.
 Usage:
 
 ```bash
-poietic new [--design <design>] [--import <import> ...] [--force] [--create-main]
+poietic new [--design <design>] [--import <import> ...] [--force]
+            [--create-empty | --no-create-empty] [--set-main | --no-set-main]
 ```
 
 Options:
 
 - `-i`, `--import <import>`: Import from existing poietic designs. The current
-  main composite version is used.
+  main composite version of each imported design is used.
 - `--force`: Force rewrite the existing design file.
-- `--create-main`: Create the main composite. Default: `--no-create-main`.
+- `--create-empty` / `--no-create-empty`: Create an empty composite when no
+  design is imported. Default: `--create-empty`. This option has no effect when
+  `--import` is used.
+- `--set-main` / `--no-set-main`: Set the newly created or imported composite as
+  the main composite. Default: `--set-main`. If no composite is created or
+  imported, this option has no effect.
+
+By default the command creates an empty design with one empty main composite.
+Use `--no-create-empty` to create a design with no composites. Use
+`--no-set-main` to leave the new composite unrooted. The former `--create-main`
+option was replaced by `--create-empty` and `--set-main`.
 
 During creation of a new design the user can import one or more designs. Their
-current main composite versions are combined into the first composite version of
-the new design.
+current main composite versions are combined into one composite version of the
+new design. The imported composite is set as main by default; use
+`--no-set-main` to leave it unrooted. No additional empty composite is created
+when importing.
 
-Example:
+Examples:
 
-```
-% poietic new --import ../poietic-examples/ThinkingInSystems/Capital.poietic
-Importing from: ../PoieticExamples/ThinkingInSystems/Capital.poietic
-Design created: design.poietic
+```bash
+poietic new
+poietic new --no-create-empty
+poietic new --import ../poietic-examples/ThinkingInSystems/Capital.poietic
 ```
 
 See also: `auto-parameters` subcommand of `edit`.
+
+
+## Set Root Command
+
+Set or unset a named root composite.
+
+Usage:
+
+```bash
+poietic set-root [--design <design>] <name> <composite-id>
+poietic set-root [--design <design>] --unset <name>
+```
+
+Arguments:
+
+- `<name>`: Name of the root to set or unset.
+- `<composite-id>`: Composite ID to which the root is set. Required unless
+  `--unset` is used.
+
+Options:
+
+- `--unset`: Unset the named root. Do not provide a composite ID with this
+  option.
+
+The root named `main` is the composite used by default by commands that accept
+`--composite`. Setting `main` does not select a composite version; if the
+composite has no current version in history, commands will require an explicit
+composite or version reference.
+
+**Important:** Root changes are saved with the design and are not part of undo/redo history.
+
+Examples:
+
+```bash
+poietic set-root main 10
+poietic set-root bookmarks 12
+poietic set-root --unset bookmarks
+```
 
 
 ## Info Command
@@ -154,8 +220,9 @@ Options:
   current main composite version.
 
 The command reports design counts and, when a composite version is selected,
-information about that version, its contents and simulation time settings.
-History point counts describe the active undo/current/redo chain.
+information about that version, its contents and simulation time settings. It
+also lists all design roots with their composite IDs. History point counts
+describe the active undo/current/redo chain.
 
 
 ## List Command
@@ -409,7 +476,9 @@ Most edit commands accept:
 
 All edit commands alter the history which can be reversed. The editing commands
 are not destructive to the design, simply use `undo` and `redo` edit commands
-to revert undesired changes.
+to revert undesired changes. Root assignments made by
+`create-composite --set-main` are outside history and are not reversed by
+`undo`.
 
 
 ### Set Attribute Command
@@ -678,11 +747,19 @@ Usage:
 
 ```sh
 poietic edit create-composite [--design <design>] [--id <id>]
+                              [--set-main | --no-set-main]
 ```
 
 Options:
 
 - `--id <id>`: Create a composite with given ID.
+- `--set-main` / `--no-set-main`: Set the new composite as the main composite.
+  Default: `--no-set-main`.
+
+By default the new composite is unrooted and any existing main composite stays
+unchanged. Setting main is a root change, not a history change, and is not
+undone by `edit undo`. The new composite version is still added to history like
+other edit commands.
 
 
 ### Remove Composite Command

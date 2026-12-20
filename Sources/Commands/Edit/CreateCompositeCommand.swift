@@ -27,6 +27,10 @@ Create a new composite:
 
         @OptionGroup var globalOptions: Options
 
+        @Flag(name: [.customLong("set-main")], inversion: .prefixedNo,
+              help: "Set newly created composite as main")
+        var setMain: Bool = false
+
         @Option(name: [.customLong("id")], help: "Create a composite with given id")
         var requestedID: String?
 
@@ -50,7 +54,11 @@ Create a new composite:
                 draft = transaction.createComposite()
             }
 
-            try session.save()
+            try session.commit()
+            if setMain {
+                design.setMain(composite: draft.compositeID)
+            }
+            try session.persist()
 
             infoPrint("Created composite \(draft.compositeID), version \(draft.id)")
         }
