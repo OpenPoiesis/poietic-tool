@@ -8,7 +8,6 @@
 
 /// Namespace for the tool's output model.
 ///
-/// The nested types are the draft command-result interface. They are a
-/// tool-level projection of core data, not core types. Human and JSON output
-/// are expected to be two presentations of the same model.
 public enum Output {}
+
+// Desired final location: Sources/Output (shared text outline and metric text rendering).
