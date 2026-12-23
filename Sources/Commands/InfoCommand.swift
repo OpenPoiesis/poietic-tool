@@ -9,17 +9,65 @@
 import PoieticCore
 import PoieticFlows
 
+
+// TODO: Reuse this in any key-value results, including `show` (prototyping here)
+// NOTE: We do not want to have this nested (enum with nested section+item cases), reasonably flat
+struct TextOutline: Encodable {
+    struct Section: Encodable {
+        let title: String
+        let items: [Item]
+    }
+    struct Item: Encodable {
+        let title: String // Should be title? or heading?
+        let value: String
+    }
+    let sections: [Section]
+    
+    // Not sure if this belongs here, but let us put it here for now to reduce noise
+    func maxItemNameWidth() -> Int {
+        var width = 0
+        for section in sections {
+            for item in section.items {
+                width = max(width, item.title.count)
+            }
+        }
+        return width
+    }
+}
+
+
 extension PoieticTool {
-    struct Info: ParsableCommand {
+    struct Info: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(abstract: "Get information about the design")
-        @OptionGroup var options: Options
+
+        @OptionGroup var globalOptions: Options
+        @OptionGroup var outputOptions: OutputOptions
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
 
         @Option(name: [.customLong("composite")], help: "Composite or composite version ID. Default: current main composite version.")
         var compositeReference: String?
 
-        mutating func run() throws {
-            let session = try DesignSession(location: options.designLocation)
+        struct Payload: Encodable, OutputTextPresentable {
+            let outline: TextOutline
+
+            var outputText: String {
+                var text: String = ""
+                let width = outline.maxItemNameWidth()
+                for section in outline.sections {
+                    text += "\n" + section.title + "\n\n"
+                    for item in section.items {
+                        text += item.title.padded(toWidth: width) + ": " + item.value + "\n"
+                    }
+                }
+                return text
+            }
+        }
+
+        mutating func perform() throws -> Output.Result<Payload> {
+            let session = try DesignSession(location: globalOptions.designLocation)
             let composite: CompositeVersion?
             if session.design.isEmpty {
                 composite = nil
@@ -34,19 +82,18 @@ extension PoieticTool {
                 composite = nil
             }
             
-            var items: [(String?, String?)] = []
-            
-            items.append(("Design", session.locationString))
+            var designItems: [TextOutline.Item] = []
 
+            designItems.append(.init(title: "Location", value: session.locationString))
             if let info = composite?.filter(type: BasicDomain.Types.DesignInfo).first {
                 if let text = try info["title"]?.stringValue() {
-                    items.append(("Title", text))
+                    designItems.append(.init(title: "Title", value: text))
                 }
                 if let text = try info["author"]?.stringValue() {
-                    items.append(("Author", text))
+                    designItems.append(.init(title: "Author", value: text))
                 }
                 if let text = try info["license"]?.stringValue() {
-                    items.append(("License", text))
+                    designItems.append(.init(title: "License", value: text))
                 }
             }
             let design = session.design
@@ -55,17 +102,21 @@ extension PoieticTool {
                 + (history.headID == nil ? 0 : 1)
                 + history.redoPoints.count
 
-            items += [
-                (nil, nil),
-                ("Object versions", "\(session.design.objectVersions.count)"),
 
-                (nil, nil),
-                ("Composites", "\(session.design.composites.count)"),
-                ("Main composite", design.mainCompositeID.map { "\($0)" } ?? "(not set)"),
-                ("Composite versions", "\(session.design.compositeVersions.count)"),
-                ("History points", "\(historyPointCount)"),
-                ("Undoable points", "\(history.undoPoints.count)"),
-                ("Redoable points", "\(history.redoPoints.count)"),
+            var sections: [TextOutline.Section] = []
+            var overview: [TextOutline.Item] = []
+
+            
+            sections.append(.init(title: "Design", items: designItems))
+
+            overview += [
+                .init(title: "Object versions", value: "\(session.design.objectVersions.count)"),
+                .init(title: "Composites", value: "\(session.design.composites.count)"),
+                .init(title: "Main composite", value: design.mainCompositeID.map { "\($0)" } ?? "(not set)"),
+                .init(title: "Composite versions", value: "\(session.design.compositeVersions.count)"),
+                .init(title: "History points", value: "\(historyPointCount)"),
+                .init(title: "Undoable points", value: "\(history.undoPoints.count)"),
+                .init(title: "Redoable points", value: "\(history.redoPoints.count)"),
             ]
 
             if !design.roots.isEmpty {
@@ -74,39 +125,43 @@ extension PoieticTool {
                         
                     }
                 let text = roots.map { name, id in "\(name):\(id)" }.joined(separator: " ")
-                items.append(("Roots", text))
+                overview.append(.init(title: "Roots", value: text))
             }
-            
+
+            sections.append(.init(title:"Overview", items: overview))
+
             if let composite {
+                var compositeInfo: [TextOutline.Item] = []
+
                 let unstructuredCount = composite.filter { $0.topology.type == .unstructured }.count
-                items += [
-                    (nil, nil),
-                    ("Composite", "\(composite.compositeID)"),
-                    ("Version", "\(composite.id)"),
-                    ("All objects", "\(composite.objects.count)"),
-                    ("Nodes", "\(composite.nodeKeys)"),
-                    ("Edges", "\(composite.edgeKeys)"),
-                    ("Unstructured", "\(unstructuredCount)"),
+                compositeInfo += [
+                    .init(title: "Composite", value: "\(composite.compositeID)"),
+                    .init(title: "Version", value: "\(composite.id)"),
+                    .init(title: "All objects", value: "\(composite.objects.count)"),
+                    .init(title: "Nodes", value: "\(composite.nodeKeys)"),
+                    .init(title: "Edges", value: "\(composite.edgeKeys)"),
+                    .init(title: "Unstructured", value: "\(unstructuredCount)"),
                 ]
+                sections.append(.init(title:"Composite", items: compositeInfo))
 
                 if let obj = composite.first(trait: StockFlowDomain.Traits.StockFlowSimulationSettings) {
+                    var simInfo: [TextOutline.Item] = []
+
                     let params = SimulationTimeSettings(fromObject: obj)
-                    items += [
-                        (nil, nil),
-                        ("Time Settings", nil),
-                        ("Start time", "\(params.startTime)"),
-                        ("Final time", "\(params.finalTime)"),
-                        ("Time step", "\(params.timeStep)"),
+                    simInfo += [
+                        .init(title: "Start time", value: "\(params.startTime)"),
+                        .init(title: "Final time", value: "\(params.finalTime)"),
+                        .init(title: "Time step", value: "\(params.timeStep)"),
                     ]
+                    sections.append(.init(title:"Simulation", items: simInfo))
                 }
             }
             
-            let formattedItems = formatLabelledList(items)
-            
-            for item in formattedItems {
-                print(item)
-            }
-            
+            return Output.Result(
+                kind: .designInfo,
+                content: Payload(outline: TextOutline(sections: sections))
+            )
+
         }
     }
 }
