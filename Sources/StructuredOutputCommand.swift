@@ -16,6 +16,7 @@ enum OutputMode {
 
 protocol StructuredOutputCommand: ParsableCommand {
     associatedtype Payload: Encodable
+    var outputOptions: OutputOptions { get }
     var outputMode: OutputMode { get }
     mutating func perform() throws -> Output.Result<Payload>
 }
@@ -26,7 +27,7 @@ extension StructuredOutputCommand {
         
         switch outputMode {
         case .json: presenter = JSONPresenter()
-        case .text: presenter = TextPresenter()
+        case .text: presenter = TextPresenter(verbose: outputOptions.verbose)
         }
 
         let result: Output.Result<Payload>
@@ -50,5 +51,9 @@ extension StructuredOutputCommand {
         }
         
         try presenter.present(result)
+
+        if result.status == .error {
+            throw ExitCode.failure
+        }
     }
 }

@@ -6,6 +6,8 @@
 //  See dev/active/Tool-Foreign-Interface.md.
 //
 
+import PoieticCore
+
 extension Output {
     /// Severity of a user-facing design issue.
     ///
@@ -57,6 +59,28 @@ extension Output {
         public var hints: [String]
         public var relatedObjectIDs: [String]
 
+        static public func makeIssues(from world: World) -> [Output.Issue] {
+            guard let version = world.version else { return [] }
+
+            var result: [Output.Issue] = []
+            let objectIDs = world.issues.keys.sorted { $0.rawValue < $1.rawValue }
+
+            for objectID in objectIDs {
+                guard let coreIssues = world.issues[objectID] else { continue }
+
+                guard let object = version[objectID] else {
+                    // TODO: This is a programming error, something went wrong. Should we crash or report back?
+                    fatalError("No object \(objectID) in composite version \(version.id)")
+                }
+
+                for issue in coreIssues {
+                    result.append(Output.Issue(issue, for: object))
+                }
+            }
+
+            return result
+        }
+        
         public init(identifier: String,
                     severity: Output.IssueSeverity,
                     message: String,
@@ -70,6 +94,29 @@ extension Output {
             self.object = object
             self.hints = hints
             self.relatedObjectIDs = relatedObjectIDs
+        }
+        
+        public init(_ issue: PoieticCore.Issue, for object: ObjectVersion) {
+            let severity: Output.IssueSeverity = switch issue.severity {
+            case .error: .error
+            case .warning:  .warning
+            case .fatal: .error  // TODO: Remove Issue.Severity.fatal (flagged); map to error until then.
+            }
+
+            let reference = Output.ObjectReference(
+                id: object.objectID.stringValue,
+                type: object.type.name,
+                name: object.name
+            )
+
+            self.init(
+                identifier: issue.identifier,
+                severity: severity,
+                message: issue.message,
+                object: reference,
+                hints: issue.hints,
+                relatedObjectIDs: issue.relatedObjects.map { $0.stringValue }
+            )
         }
 
         enum CodingKeys: String, CodingKey {

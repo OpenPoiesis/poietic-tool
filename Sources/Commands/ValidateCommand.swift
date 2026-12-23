@@ -6,31 +6,40 @@
 //
 
 @preconcurrency import ArgumentParser
+import PoieticCore
 import PoieticFlows
 
 extension PoieticTool {
-    struct Validate: ParsableCommand {
+    struct Validate: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(abstract: "Validate design or a single composite version")
         @OptionGroup var options: Options
+        @OptionGroup var outputOptions: OutputOptions
+        var outputMode: OutputMode { return outputOptions.jsonResponse ? .json : .text }
 
         @Option(name: [.customLong("composite")], help: "Composite or composite version ID to validate. Default: current main composite version.")
         var compositeReference: String?
 
-        mutating func run() throws {
+        struct Payload: Encodable, OutputValidationPresentable {
+            let valid: Bool
+        }
+
+        mutating func perform() throws -> Output.Result<Payload> {
             let session = try DesignSession(location: options.designLocation)
             try session.setVersion(compositeReference)
             let world = session.world
-            
-            try world.run(schedule: PlanSchedule.self)
-            
-            guard let _: SimulationPlan = world.singleton() else {
-                printIssues(world)
-                throw ToolError.designIssues(world.issues)
-            }
 
-            infoPrint("Composite version is valid.")
+            try world.run(schedule: PlanSchedule.self)
+
+            let plan: SimulationPlan? = world.singleton()
+            let valid = plan != nil
+            let issues = Output.Issue.makeIssues(from: world)
+
+            return Output.Result(
+                status: valid ? .ok : .error,
+                content: Output.Content(kind: .validation, data: Payload(valid: valid)),
+                issues: issues
+            )
         }
     }
 }
-

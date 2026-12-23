@@ -13,11 +13,13 @@ extension Output {
     /// format version.
     public static let CurrentSchemaVersion: Int = 1
 
-    /// Whether the command itself completed or failed.
+    /// Whether the command achieved its intended outcome.
     ///
-    /// Domain issues are reported separately in `issues`. A command that runs
-    /// successfully but finds design issues is still `.ok`; whether the design
-    /// is valid is derived from the issues, not from this status.
+    /// A complete result with `.ok` means the command succeeded and the domain
+    /// outcome was successful. A `.error` result may be a command/tool failure
+    /// or a domain failure such as an invalid validation; `error` versus
+    /// `content` plus `issues` distinguishes those cases. The process exit code
+    /// follows this value: zero for `.ok`, non-zero for `.error`.
     public enum Status: String, Encodable, Sendable {
         case ok
         case error
@@ -91,7 +93,10 @@ extension Output {
     /// ```
     ///
     /// `content` and `error` are mutually exclusive. `issues` is always present
-    /// and may be empty. Domain issues do not by themselves change `status`.
+    /// and may be empty. A domain failure may have `status: "error"` together
+    /// with `content` and `issues` but without `error`; for example, a
+    /// validation command that finds design errors returns an invalid validation
+    /// payload and issues, and exits non-zero.
     public struct Result<Payload: Encodable>: Encodable {
         public var schemaVersion: Int
         public var status: Status

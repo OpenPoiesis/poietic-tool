@@ -21,9 +21,6 @@ extension PoieticTool {
         @Option(name: [.customLong("composite")], help: "Composite or composite version ID to get object from. Default: current main composite version.")
         var compositeRef: String?
         
-        @Flag(name: [.customLong("verbose")], help: "Show detailed information")
-        var verbose: Bool = false
-
         @Argument(help: "ID or a name of an object to be described")
         var reference: String
 
@@ -48,7 +45,7 @@ extension PoieticTool {
                 throw ToolError.unknownObject(reference)
             }
             
-            let outline = makeObjectOutline(object, verbose: verbose)
+            let outline = makeObjectOutline(object, verbose: outputOptions.verbose)
             return Output.Result(kind: .objects, content: Payload(outline: outline))
         }
     }
