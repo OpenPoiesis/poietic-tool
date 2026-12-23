@@ -24,7 +24,7 @@ struct PoieticTool: ParsableCommand {
             NewDesign.self,
             Info.self,
             List.self,
-            Show.self,
+            Inspect.self,
             Validate.self,
             Edit.self,
             Import.self,
