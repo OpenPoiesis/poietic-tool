@@ -224,7 +224,7 @@ class DesignSession {
     ///
     /// A reference, when provided, is a composite ID. Without a reference, the
     /// main composite is used;
-    /// 
+    ///
     /// The function does not require any composite to exist in the design.
     ///
     func createDraft(composite reference: String? = nil) throws (ToolError) -> CompositeDraft {
@@ -317,6 +317,59 @@ class DesignSession {
         errorPrint("Constraints violated : " + String(violationCount))
         errorPrint("Object errors        : " + String(objectCount))
         errorPrint("Edge rule violations : " + String(edgeRuleCount))
+    }
+    private func commitErrorToIssues(_ commitError: CommitError) -> [Output.Issue]{
+        // TODO: This is just a quick draft, to make it compile
+        guard let transaction else { return [] }
+        var issues: [Output.Issue] = []
+        
+        for (id, validation) in commitError.validation {
+            
+            let issue: Output.Issue
+            // TODO: Use this to get object names and types
+            let draft = transaction.draft(id)
+
+            switch validation {
+            case let .brokenStructuralIntegrity(error):
+                issue = Output.Issue(
+                    identifier: "broken_structural_integrity",
+                    severity: .error, // Should be .fatal
+                    message: error.localizedDescription,
+                    object: nil
+                )
+                issues.append(issue)
+                
+            case .constraintViolation(let constraint):
+                issue = Output.Issue(
+                    identifier: "constraint_violation",
+                    severity: .error,
+                    message: constraint.constraint.abstract ?? constraint.constraint.name,
+                    object: nil,
+                    relatedObjectIDs: constraint.objects.map { $0.stringValue }
+                )
+                issues.append(issue)
+
+            case .edgeRuleViolation(let objectID, let rule):
+                issue = Output.Issue(
+                    identifier: "edge_rule_violation",
+                    severity: .error,
+                    message: rule.message,
+                    object: Output.ObjectReference(id: objectID.stringValue)
+                )
+                issues.append(issue)
+
+            case .objectTypeError(let objectID, let typeError):
+                issue = Output.Issue(
+                    identifier: "object_type_error",
+                    severity: .error,
+                    message: typeError.message,
+                    object: Output.ObjectReference(id: objectID.stringValue)
+                )
+                issues.append(issue)
+            }
+        }
+        
+        return issues
     }
 
 }

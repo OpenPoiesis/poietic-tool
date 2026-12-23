@@ -39,6 +39,10 @@ struct PoieticTool: ParsableCommand {
     )
 }
 
+struct OutputOptions: ParsableArguments {
+    @Flag(name: [.customLong("json")], help: "Produce structured JSON output")
+    var jsonResponse: Bool = false
+}
 struct Options: ParsableArguments {
     @Option(name: [.customLong("design"), .customShort("d")], help: "Path to a design file. If not provided, then \(DesignEnvironmentVariable) environment variable or 'design.poietic' is used")
     var designLocation: String?

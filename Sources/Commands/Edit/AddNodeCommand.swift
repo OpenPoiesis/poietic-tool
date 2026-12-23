@@ -9,12 +9,13 @@
 import PoieticCore
 import PoieticFlows
 
+
 // TODO: Add option to use foreign object JSON representation
 // TODO: Add option to use JSON attributes
 // TODO: Add option to specify object ID
 
 extension PoieticTool {
-    struct Add: ParsableCommand {
+    struct Add: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(
                 commandName: "add",
@@ -28,6 +29,11 @@ poietic edit add FlowRate name=expenses formula=50
             )
 
         @OptionGroup var globalOptions: Options
+        @OptionGroup var outputOptions: OutputOptions
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
+
         @OptionGroup var options: EditOptions
 
         @Argument(help: "Type of the object to be created")
@@ -35,8 +41,22 @@ poietic edit add FlowRate name=expenses formula=50
 
         @Argument(help: "Attributes to be set in form 'attribute=value'")
         var attributeAssignments: [String] = []
-        
-        mutating func run() throws {
+
+        struct Payload: Encodable, OutputTextPresentable {
+            let objectID: String
+            let compositeVersionID: String
+
+            var outputText: String {
+                "Created object \(objectID) in composite version \(compositeVersionID)"
+            }
+
+            enum CodingKeys: String, CodingKey {
+                case objectID = "object_id"
+                case compositeVersionID = "composite_version_id"
+            }
+        }
+
+        mutating func perform() throws -> Output.Result<Payload> {
             let session = try DesignSession(location: globalOptions.designLocation)
             let trans = try session.createDraft(deriving: options.deriveRef)
 
@@ -69,7 +89,11 @@ poietic edit add FlowRate name=expenses formula=50
 
             try session.save(appendHistory: options.appendHistory)
 
-            infoPrint("Created node \(object.objectID) in composite version \(trans.id)")
+            return Output.Result(
+                kind: .editResult,
+                content: Payload(objectID: object.objectID.stringValue,
+                                 compositeVersionID: trans.id.stringValue)
+            )
         }
     }
 }

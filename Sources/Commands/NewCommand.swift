@@ -10,15 +10,32 @@ import PoieticFlows
 import PoieticCore
 import Foundation
 
+
+// TODO: Placeholder
+extension Output {
+    struct NewDesignResult: Encodable {
+        let message: String
+        let location: String
+    }
+}
+extension Output.NewDesignResult: OutputTextPresentable {
+    var outputText: String { "\(message): \(location)" }
+}
 extension PoieticTool {
-    struct NewDesign: ParsableCommand {
+    struct NewDesign: StructuredOutputCommand {
         static let configuration = CommandConfiguration(
             commandName: "new",
             abstract: "Create an empty design."
         )
         
         @OptionGroup var globalOptions: Options
+        @OptionGroup var outputOptions: OutputOptions
 
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
+
+        
         @Option(name: [.customLong("import"), .customShort("i")],
                 help: "Import from existing poietic designs. The current main composite version is used.")
         var importPaths: [String] = []
@@ -34,7 +51,9 @@ extension PoieticTool {
               help: "Set newly created composite as main")
         var setMain: Bool = true
 
-        mutating func run() throws {
+        typealias Payload = Output.NewDesignResult
+        
+        mutating func perform() throws -> Output.Result<Payload> {
             let design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
             let session = try DesignSession(location: globalOptions.designLocation, design: design)
 
@@ -75,14 +94,20 @@ extension PoieticTool {
                     design.setMain(composite: first.compositeID)
                 }
             }
-            
             try session.persist()
+
+            let location: String
             if session.url.scheme == nil || session.url.scheme == "file" {
-                infoPrint("Design created: \(session.url.path)")
+                location = session.url.path
             }
             else {
-                infoPrint("Design created: \(session.url)")
+                location = session.url.absoluteString
             }
+            
+            return Output.Result(
+                kind:.editResult,
+                content: Output.NewDesignResult(message: "Design created", location: location)
+            )
         }
     }
 }
