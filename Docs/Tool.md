@@ -24,7 +24,7 @@ Command summary:
 |`set-root`| Set or unset a named root composite |
 |`info`| Get information about the design |
 |`list`| List design content |
-|`show`| Describe an object |
+|`inspect`| Describe an object |
 |`validate`| Validate the design or a composite version |
 |`edit`| Edit an object or a selection of objects _(see subcommands below)_ |
 |`import`| Import a design into a composite version |
@@ -80,7 +80,7 @@ poietic new
 ### Object References
 
 Multiple commands operating on objects expect an object reference. For example
-the `show` command or any of the `edit` sub-commands. Object reference can be
+the `inspect` command or any of the `edit` sub-commands. Object reference can be
 given directly either as object ID or as object name.
 
 When an object ID is provided, it must exist in the selected composite version.
@@ -257,14 +257,14 @@ Object list types operate on the selected composite version:
 `--type` filters object lists by object type name.
 
 
-## Show Command
+## Inspect Command
 
 Describe a design object.
 
 Usage:
 
 ```sh
-poietic show [--design <design>] [--composite <composite>] [--debug] <reference>
+poietic inspect [--design <design>] [--composite <composite>] [--verbose] <reference>
 ```
 
 Arguments:
@@ -275,19 +275,22 @@ Options:
 
 - `--composite <composite>`: Composite or composite version ID to get the object
   from. Default: current main composite version.
-- `--debug`: Show detailed debug information.
+- `--verbose`: Show detailed information, such as attribute value types.
+
+Add `--json` to get the output in a machine-readable JSON format.
 
 The text output is grouped by traits of the object's type.
 
 Example:
 
 ```
-% poietic show depreciation
+% poietic inspect depreciation
+Object
 Type                : FlowRate
 Object ID           : 26
-Snapshot ID         : 27
+Version ID          : 27
 Topology            : node
-Traits:             : Name, Formula, FlowRate, ComputedValue, NumericIndicator, DiagramNode
+Traits              : Name, Formula, FlowRate, ComputedValue, NumericIndicator, DiagramNode
 
 Attributes
 name                : depreciation
@@ -722,8 +725,10 @@ Alignment modes:
 
 ### Prune History Command
 
-Remove all versions of a composite except the kept version. The kept version
-defaults to the current version. Other composites remain untouched.
+Remove versions of a composite that are referenced by the undo/redo history,
+except the kept version. The kept version defaults to the current version.
+Versions that no history point references, such as versions committed with
+`--no-append-history`, are always kept. Other composites remain untouched.
 
 Usage:
 

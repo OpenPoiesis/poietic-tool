@@ -1,5 +1,5 @@
 //
-//  Design+Metrics.swift
+//  DesignMetric+Catalog.swift
 //  poietic
 //
 //  Created by Stefan Urbanek on 23/12/2026.

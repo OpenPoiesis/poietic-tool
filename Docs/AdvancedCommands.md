@@ -79,3 +79,11 @@ the `--composite` option. It is committed as a new version of the same composite
 
 When performing edits, the resulting version can be added to the design without
 being added to the undo/redo history. Use the `--no-append-history` option.
+
+The resulting version is committed to the design, but it does **not** become the
+current version of its composite: the current version is selected by the
+history head, and the history is not altered. To work with a version committed
+this way, reference it explicitly with `--composite <composite-version-id>`.
+
+Versions outside the history are preserved by `edit prune-history`, which keeps
+the current version and all versions that no history point references.

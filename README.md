@@ -45,7 +45,7 @@ Command summary:
 |`set-root`| Set or unset a named root composite |
 |`info`| Get information about the design |
 |`list`| List design content |
-|`show`| Describe an object |
+|`inspect`| Describe an object |
 |`validate`| Validate the design or a composite version |
 |`edit`| Edit an object or a selection of objects _(see subcommands below)_ |
 |`import`| Import a design into a composite version |

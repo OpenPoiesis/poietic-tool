@@ -15,7 +15,7 @@ extension PoieticTool {
         static let configuration
             = CommandConfiguration(
                 commandName: "prune-history",
-                abstract: "Remove all composite versions in the undo/redo history and keep just the current version. Other composites remain untouched."
+                abstract: "Remove composite versions in the undo/redo history and keep the current version and versions outside the history. Other composites remain untouched."
             )
 
         @OptionGroup var globalOptions: Options
@@ -69,7 +69,23 @@ extension PoieticTool {
                 throw ToolError.unknownID(keepID, .compositeVersion, "composite \(compositeID)")
             }
             
-            let removed = design.prune(compositeID, keeping: keepID)
+            // Keep the selected version and every version that no history
+            // point references (e.g. committed with --no-append-history).
+            // Pruning only history-referenced versions preserves untracked
+            // work; pruning 'keeping:' alone would destroy it.
+            let allVersionIDs = design.compositeVersions(of: compositeID).map { $0.id }
+            var historyVersionIDs: Set<CompositeVersionID> = []
+            for point in design.history.points {
+                if let versionID = point.state[compositeID] {
+                    historyVersionIDs.insert(versionID)
+                }
+            }
+            let keepIDs: Set<CompositeVersionID> = Set([keepID])
+                .union(allVersionIDs.filter { !historyVersionIDs.contains($0) })
+            let pruneIDs = Set(allVersionIDs).subtracting(keepIDs)
+
+            design.prune(compositeID, versions: Array(pruneIDs))
+            let removed = Array(pruneIDs)
 
             try session.save()
             

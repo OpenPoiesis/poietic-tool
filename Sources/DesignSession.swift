@@ -88,7 +88,7 @@ class DesignSession {
     
     /// Current transaction
     ///
-    /// - SeeAlso: ``save(replacing:appendHistory:)``, ``createTransaction(deriving:)``, ``createTransaction()``
+    /// - SeeAlso: ``save(appendHistory:)``, ``createDraft(deriving:)``, ``createOrReuseTransaction()``
     ///
     var transaction: Transaction? = nil
     
