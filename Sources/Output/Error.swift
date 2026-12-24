@@ -36,3 +36,12 @@ extension Output {
         }
     }
 }
+
+extension Output.Error {
+    /// A change was rejected because it produced metamodel findings.
+    public static let designIssues = Output.Error(
+        code: "design_issues",
+        message: "Design validation failed",
+        hints: ["Review the design issues and correct the design."]
+    )
+}

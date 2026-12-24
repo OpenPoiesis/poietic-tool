@@ -91,6 +91,11 @@ class DesignSession {
     /// - SeeAlso: ``save(replacing:appendHistory:)``, ``createTransaction(deriving:)``, ``createTransaction()``
     ///
     var transaction: Transaction? = nil
+
+    enum SaveResult {
+        case saved
+        case designIssues([Output.Issue])
+    }
     
     /// Create a new session given the URL and optional design.
     ///
@@ -258,6 +263,31 @@ class DesignSession {
         try commit(appendHistory: appendHistory)
         try persist()
     }
+
+    // TODO: Rename to save(...) and drop the legacy save(...)
+    /// Accept the pending transaction and save the design, reporting commit issues instead of
+    /// printing them.
+    ///
+    /// Structural integrity failures are thrown as command errors. Metamodel findings are returned
+    /// as `.designIssues`; the transaction is not persisted in that case.
+    func saveForOutput(appendHistory: Bool = true) throws (ToolError) -> SaveResult {
+        if let transaction {
+            do {
+                try design.commit(transaction, appendHistory: appendHistory)
+            }
+            catch {
+                for validation in error.validation.values {
+                    if case let .brokenStructuralIntegrity(subError) = validation {
+                        throw ToolError.brokenStructuralIntegrity(subError)
+                    }
+                }
+                return .designIssues(commitErrorToIssues(error))
+            }
+            self.transaction = nil
+        }
+        try persist()
+        return .saved
+    }
     
     /// Try to commit an open transaction.
     ///
@@ -318,57 +348,62 @@ class DesignSession {
         errorPrint("Object errors        : " + String(objectCount))
         errorPrint("Edge rule violations : " + String(edgeRuleCount))
     }
-    private func commitErrorToIssues(_ commitError: CommitError) -> [Output.Issue]{
-        // TODO: This is just a quick draft, to make it compile
+    private func commitErrorToIssues(_ commitError: CommitError) -> [Output.Issue] {
         guard let transaction else { return [] }
+
+        let checker = ConstraintChecker(design.metamodel)
         var issues: [Output.Issue] = []
-        
-        for (id, validation) in commitError.validation {
-            
-            let issue: Output.Issue
-            // TODO: Use this to get object names and types
-            let draft = transaction.draft(id)
+        let versionIDs = commitError.validation.keys.sorted { $0.rawValue < $1.rawValue }
 
-            switch validation {
-            case let .brokenStructuralIntegrity(error):
-                issue = Output.Issue(
-                    identifier: "broken_structural_integrity",
-                    severity: .error, // Should be .fatal
-                    message: error.localizedDescription,
-                    object: nil
+        for versionID in versionIDs {
+            let draft = transaction.draft(versionID)
+            let result = checker.diagnose(draft)
+
+            let objectIDs = Set(result.objectErrors.keys)
+                .union(result.edgeRuleViolations.keys)
+                .sorted { $0.rawValue < $1.rawValue }
+
+            for objectID in objectIDs {
+                guard let object = draft.object(objectID) else { continue }
+                let reference = Output.ObjectReference(
+                    id: object.objectID.stringValue,
+                    type: object.type.name,
+                    name: object.name
                 )
-                issues.append(issue)
-                
-            case .constraintViolation(let constraint):
-                issue = Output.Issue(
-                    identifier: "constraint_violation",
+
+                for typeError in result.objectErrors[objectID] ?? [] {
+                    issues.append(Output.Issue(
+                        identifier: typeError.issueIdentifier,
+                        severity: .error,
+                        message: typeError.message,
+                        object: reference,
+                        hints: typeError.hints
+                    ))
+                }
+
+                for edgeViolation in result.edgeRuleViolations[objectID] ?? [] {
+                    issues.append(Output.Issue(
+                        identifier: edgeViolation.issueIdentifier,
+                        severity: .error,
+                        message: edgeViolation.message,
+                        object: reference,
+                        hints: edgeViolation.hints
+                    ))
+                }
+            }
+
+            for issue in result.violationsAsIssues() {
+                issues.append(Output.Issue(
+                    identifier: issue.identifier,
                     severity: .error,
-                    message: constraint.constraint.abstract ?? constraint.constraint.name,
+                    message: issue.message,
                     object: nil,
-                    relatedObjectIDs: constraint.objects.map { $0.stringValue }
-                )
-                issues.append(issue)
-
-            case .edgeRuleViolation(let objectID, let rule):
-                issue = Output.Issue(
-                    identifier: "edge_rule_violation",
-                    severity: .error,
-                    message: rule.message,
-                    object: Output.ObjectReference(id: objectID.stringValue)
-                )
-                issues.append(issue)
-
-            case .objectTypeError(let objectID, let typeError):
-                issue = Output.Issue(
-                    identifier: "object_type_error",
-                    severity: .error,
-                    message: typeError.message,
-                    object: Output.ObjectReference(id: objectID.stringValue)
-                )
-                issues.append(issue)
+                    hints: issue.hints,
+                    relatedObjectIDs: issue.relatedObjects.map { $0.stringValue }
+                ))
             }
         }
-        
+
         return issues
     }
 

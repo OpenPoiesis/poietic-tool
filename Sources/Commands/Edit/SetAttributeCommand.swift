@@ -12,7 +12,7 @@ import PoieticCore
 // TODO: Add import from JSON for multiple attributes and objects
 
 extension PoieticTool {
-    struct SetAttributes: ParsableCommand {
+    struct SetAttributes: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(
                 commandName: "set",
@@ -31,6 +31,11 @@ extension PoieticTool {
             )
 
         @OptionGroup var globalOptions: Options
+        @OptionGroup var outputOptions: OutputOptions
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
+
         @OptionGroup var options: EditOptions
 
         @Argument(help: "ID of an object to be modified")
@@ -39,13 +44,29 @@ extension PoieticTool {
         @Argument(help: "Attributes to set in form: attribute=value")
         var assignments: [String]
 
+        struct Payload: Encodable, OutputTextPresentable {
+            let objectID: String
+            let compositeVersionID: String
+            let attributes: [String]
+
+            var outputText: String {
+                "Attributes set in object \(objectID): \(attributes.joined(separator: ", "))"
+            }
+
+            enum CodingKeys: String, CodingKey {
+                case objectID = "object_id"
+                case compositeVersionID = "composite_version_id"
+                case attributes
+            }
+        }
+
         mutating func validate() throws {
             guard !assignments.isEmpty else {
                 throw ValidationError("At least one 'attribute=value' assignment is required")
             }
         }
 
-        mutating func run() throws {
+        mutating func perform() throws -> Output.Result<Payload> {
             let session = try DesignSession(location: globalOptions.designLocation)
             let draft = try session.createDraft(deriving: options.deriveRef)
 
@@ -68,53 +89,19 @@ extension PoieticTool {
                 try setAttributeFromString(object: mutableObject,
                                            attribute: name,
                                            string: stringValue)
-
             }
 
-            try session.save(appendHistory: options.appendHistory)
-
-            let nameList = names.joined(separator: ",")
-            infoPrint("Attributes set in \(reference): \(nameList)")
+            switch try session.saveForOutput(appendHistory: options.appendHistory) {
+            case .saved:
+                return Output.Result(
+                    kind: .editResult,
+                    content: Payload(objectID: object.objectID.stringValue,
+                                     compositeVersionID: draft.id.stringValue,
+                                     attributes: names)
+                )
+            case .designIssues(let issues):
+                return Output.Result(status: .error, issues: issues, error: .designIssues)
+            }
         }
     }
-
-    // MARK: Unset Attributes
-    struct UnsetAttributes: ParsableCommand {
-        static let configuration
-            = CommandConfiguration(
-                commandName: "unset",
-                abstract: "Remove values of multiple attributes"
-            )
-
-        @OptionGroup var globalOptions: Options
-        @OptionGroup var options: EditOptions
-
-        @Argument(help: "ID of an object to be modified")
-        var reference: String
-
-        @Argument(help: "Attributes to be unset")
-        var names: [String]
-
-        mutating func run() throws {
-            let session = try DesignSession(location: globalOptions.designLocation)
-            let draft = try session.createDraft(deriving: options.deriveRef)
-
-            guard let object = draft.object(stringReference: reference) else {
-                throw ToolError.unknownObject(reference)
-            }
-
-            let mutableObject = draft.mutate(object.objectID)
-
-            for name in names {
-                mutableObject.removeAttribute(forKey: name)
-            }
-
-            try session.save(appendHistory: options.appendHistory)
-
-            let nameList = names.joined(separator: ",")
-            infoPrint("Attributes removed in \(reference): \(nameList)")
-        }
-    }
-
 }
-
