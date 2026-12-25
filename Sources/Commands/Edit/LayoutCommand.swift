@@ -25,13 +25,18 @@ enum LayoutType: String, CaseIterable, ExpressibleByArgument{
 
 
 extension PoieticTool {
-    struct Layout: ParsableCommand {
+    struct Layout: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(
                 abstract: "Lay out objects"
             )
 
         @OptionGroup var globalOptions: Options
+        @OptionGroup var outputOptions: OutputOptions
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
+
         @OptionGroup var options: EditOptions
 
         @Option
@@ -39,8 +44,25 @@ extension PoieticTool {
 
         @Argument(help: "IDs of objects to be laid out. If not specified, then lay out all with position attribute or with DiagramBlock trait.")
         var references: [String] = []
+
+        struct Payload: Encodable, OutputTextPresentable {
+            let count: Int
+            let compositeVersionID: String?
+
+            var outputText: String {
+                if count == 0 {
+                    return "No objects to lay out"
+                }
+                return "Laid out \(count) object\(count == 1 ? "" : "s")"
+            }
+
+            enum CodingKeys: String, CodingKey {
+                case count
+                case compositeVersionID = "composite_version_id"
+            }
+        }
         
-        mutating func run() throws {
+        mutating func perform() throws -> Output.Result<Payload> {
             let session = try DesignSession(location: globalOptions.designLocation)
             let draft = try session.createDraft(deriving: options.deriveRef)
 
@@ -63,7 +85,12 @@ extension PoieticTool {
                 }
             }
             
-            guard objects.count > 0 else { return }
+            guard objects.count > 0 else {
+                return Output.Result(
+                    kind: .editResult,
+                    content: Payload(count: 0, compositeVersionID: nil)
+                )
+            }
             
             let center = Point(200.0, 200.0)
             let radius: Double = 200.0
@@ -78,7 +105,13 @@ extension PoieticTool {
                 angle += step
             }
             
-            try session.legacySave(appendHistory: options.appendHistory)
+            try session.save(appendHistory: options.appendHistory)
+
+            return Output.Result(
+                kind: .editResult,
+                content: Payload(count: objects.count,
+                                 compositeVersionID: draft.id.stringValue)
+            )
         }
     }
 }

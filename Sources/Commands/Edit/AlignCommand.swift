@@ -35,13 +35,18 @@ enum AlignmentMode: String, CaseIterable, ExpressibleByArgument {
 }
 
 extension PoieticTool {
-    struct Align: ParsableCommand {
+    struct Align: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(
                 abstract: "Align objects on canvas"
             )
 
         @OptionGroup var globalOptions: Options
+        @OptionGroup var outputOptions: OutputOptions
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
+
         @OptionGroup var options: EditOptions
 
         @Argument(help: "Alignment mode")
@@ -52,8 +57,25 @@ extension PoieticTool {
 
         @Argument(help: "Objects to be aligned")
         var references: [String]
+
+        struct Payload: Encodable, OutputTextPresentable {
+            let count: Int
+            let compositeVersionID: String?
+
+            var outputText: String {
+                if count == 0 {
+                    return "No objects to align"
+                }
+                return "Aligned \(count) object\(count == 1 ? "" : "s")"
+            }
+
+            enum CodingKeys: String, CodingKey {
+                case count
+                case compositeVersionID = "composite_version_id"
+            }
+        }
         
-        mutating func run() throws {
+        mutating func perform() throws -> Output.Result<Payload> {
             let session = try DesignSession(location: globalOptions.designLocation)
             let draft = try session.createDraft(deriving: options.deriveRef)
 
@@ -67,8 +89,15 @@ extension PoieticTool {
             }
 
             align(objects: objects, mode: mode, spacing: spacing)
-            
-            try session.legacySave(appendHistory: options.appendHistory)
+
+            try session.save(appendHistory: options.appendHistory)
+
+            let count = objects.filter { $0.position != nil }.count
+            return Output.Result(
+                kind: .editResult,
+                content: Payload(count: count,
+                                 compositeVersionID: draft.id.stringValue)
+            )
         }
     }
 }
