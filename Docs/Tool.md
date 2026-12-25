@@ -35,7 +35,7 @@ Command summary:
 |`run`| Run the simulation and generate output |
 |`write-dot`| Write a Graphviz DOT file |
 |`metamodel`| Describe the metamodel (various output formats) |
-|`builtins`| List built-in functions, operators and variables |
+|`features`| List built-in functions, operators and variables |
 |`export-svg`| Export design as an SVG diagram |
 
 Edit sub-commands:
@@ -809,13 +809,20 @@ Show information about the metamodel and object types.
 
 Options:
 
-- `-f`/`--output-format`: Output format. Available: `text` (default), `markdown` and
-`html`.
+- `-f`/`--output-format`: Human-readable output format. Available: `text`
+  (default), `markdown` and `html`.
+- `--json`: Produce a structured command result. The content kind is `metamodel`
+  for the full metamodel and `object_type` for a single requested type.
+- `--verbose`: Show detailed text output.
+
+The text, Markdown and HTML formats are human output formats. `--json` selects
+the structured result; its content data is the encoded metamodel or object type.
+See [Structured Output](StructuredOutput.md).
 
 Usage:
 
 ```sh
- poietic metamodel [--output-format <output-format>] [<object-type>]
+poietic metamodel [--output-format <output-format>] [--json] [--verbose] [<object-type>]
 ```
 
 If `object-type` is provided, then the command lists all attributes of the 
@@ -904,6 +911,28 @@ metamodel:
 ```
 poietic metamodel -f html > metamodel.html
 ```
+
+
+## Features Command
+
+List built-in expression and simulation features.
+
+Usage:
+
+```sh
+poietic features [--json] [--verbose]
+```
+
+The command reports:
+
+- the expression operators, highest precedence first;
+- built-in functions with arguments, return type and description;
+- built-in simulation variables with type and description.
+
+With `--json`, the result has content kind `features`. See
+[Structured Output](StructuredOutput.md) for the payload description.
+
+The command was previously named `builtins`.
 
 
 ## Write Graphviz Dot File Command

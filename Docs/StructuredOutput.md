@@ -48,6 +48,9 @@ The `content.kind` identifies the payload shape. The main payload fields are:
 | `validate` | `validation` | `valid` |
 | `import` | `edit_result` | `composite_version_id` |
 | `set-root` | `selection` | `name`, optional `composite_id`, `changed` |
+| `metamodel` | `metamodel` | Encoded metamodel (`name`, `version`, `traits`, `types`, `constraints`, `edge_rules`) |
+| `metamodel <object-type>` | `object_type` | Encoded object type |
+| `features` | `features` | `operators`, `functions`, `variables` |
 
 Edit subcommands:
 

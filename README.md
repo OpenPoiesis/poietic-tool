@@ -53,7 +53,7 @@ Command summary:
 |`run`| Run the simulation and generate output |
 |`write-dot`| Write a Graphviz DOT file |
 |`metamodel`| Describe the metamodel (various output formats) |
-|`builtins`| List built-in functions, operators and variables |
+|`features`| List built-in functions, operators and variables |
 |`export-svg`| Export design as an SVG diagram |
 
 Edit sub-commands:

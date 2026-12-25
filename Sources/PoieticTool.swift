@@ -32,7 +32,7 @@ struct PoieticTool: ParsableCommand {
             Run.self,
             WriteDOT.self,
             MetamodelCommand.self,
-            BuiltinsCommand.self,
+            Features.self,
             ExportSVG.self,
             SetRoot.self,
         ]

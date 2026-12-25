@@ -40,6 +40,7 @@ extension Output {
         case pseudoEquations = "pseudo_equations"
         case metamodel
         case objectType = "object_type"
+        case features
         case design
         case validation
         case editResult = "edit_result"

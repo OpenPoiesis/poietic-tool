@@ -5,6 +5,8 @@
 
 ## Poietic v0.12 (WIP)
 
+- `metamodel` now supports structured `--json` output using an explicit encoded representation of the core metamodel. The human text, Markdown and HTML formats are still available.
+- **Breaking change:** the `builtins` command was renamed to `features`; it now supports structured `--json` output with operators, functions and variables. No alias is provided.
 - Added structured command output with `--json` for `new`, `info`, `inspect`, `validate`, `import`, `set-root`, all `edit` subcommands, and all `list` subcommands. Results use a versioned envelope; `--verbose` adds detail to human-readable output.
 - **Breaking change:** `show` is renamed to `inspect`; `--debug` is replaced by the shared `--verbose`.
 - **Breaking change:** `list` is now a command group instead of defaulting to all objects. Use `list objects` for the previous all-objects view; the old positional list type and the `all` alias are gone. Design-level subcommands no longer accept `--composite` or `--type`.
