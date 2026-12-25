@@ -35,7 +35,18 @@ extension Output {
             self.type = type
             self.name = name
         }
+        
+        public init(_ object: ObjectVersion) {
+            self.init(id: object.objectID.stringValue,
+                      type: object.type.name,
+                      name: object.name)
+        }
 
+        public init?(_ entity: RuntimeEntity) {
+            guard let object = entity.designObject else { return nil }
+            self.init(object)
+        }
+        
         enum CodingKeys: String, CodingKey {
             case id
             case type

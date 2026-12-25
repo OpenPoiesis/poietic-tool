@@ -34,6 +34,10 @@ extension Output {
         case designInfo = "design_info"
         case selection
         case objects
+        case objectNames = "object_names"
+        case formulas
+        case graphicalFunctions = "graphical_functions"
+        case pseudoEquations = "pseudo_equations"
         case design
         case validation
         case editResult = "edit_result"
