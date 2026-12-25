@@ -12,7 +12,7 @@ import PoieticFlows
 import Diagramming
 
 extension PoieticTool {
-    struct ExportSVG: ParsableCommand {
+    struct ExportSVG: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(
                 abstract: "Export design as a SVG diagram"
@@ -24,9 +24,15 @@ extension PoieticTool {
         // TODO: Option for SVG style
 
         @OptionGroup var options: Options
+        @OptionGroup var outputOptions: OutputOptions
+
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
         
-        @Option(name: [.long, .customShort("o")], help: "Output file path")
-        var output = "diagram.svg"
+        @Option(name: [.long, .customShort("o")],
+                help: "Output path. Default or '-' is standard output.")
+        var output: String?
 
         @Option(name: [.customLong("pictogram-scale")], help: "Scale of pictograms")
         var pictogramScale: Double = 0.5
@@ -43,24 +49,16 @@ extension PoieticTool {
         @Option(name: [.customLong("pictograms")], help: "File with pictogram collection")
         var pictogramCollectionPath: String?
 
-        mutating func run() throws {
+        typealias Payload = Output.FileReference
+
+        mutating func perform() throws -> Output.Result<Payload> {
+            try validateOutputOptions()
+            let outputPath = output ?? "-"
+
             let session = try DesignSession(location: options.designLocation)
             try session.setVersion(compositeRef)
             let world = session.world
             
-            guard let testURL = URL(string: output) else {
-                throw ToolError.malformedLocation(output)
-            }
-
-            let outputURL: URL
-
-            if testURL.scheme == nil {
-                outputURL = URL(fileURLWithPath: output)
-            }
-            else {
-                outputURL = testURL
-            }
-
             let pictograms: PictogramCollection
             if let path = pictogramCollectionPath {
                 infoPrint("Loading pictograms from \(path)")
@@ -74,7 +72,7 @@ extension PoieticTool {
             let scaledPictos = pictograms.pictograms.map { $0.scaled(pictogramScale) }
             pictograms.pictograms = scaledPictos
             
-            infoPrint("Exporting to: \(outputURL.path())")
+            infoPrint("Exporting to: \(outputPath == "-" ? "standard output" : outputPath)")
             infoPrint("Creating diagram...")
 
             // 1. Configure the notation
@@ -107,7 +105,46 @@ extension PoieticTool {
 
             // Export
             let renderer = SVGDiagramRenderer(world: world)
-            try renderer.render(presentation, style: svgStyle, to: outputURL.path())
+            if outputPath == "-" {
+                let image = renderer.render(presentation, style: svgStyle)
+                print(SVGWriter.write(image))
+            }
+            else {
+                do {
+                    try renderer.render(presentation, style: svgStyle, to: outputPath)
+                }
+                catch {
+                    throw ToolError.unableToWrite(URL(fileURLWithPath: outputPath), error)
+                }
+            }
+
+            if outputMode == .json {
+                return Output.Result(
+                    kind: .diagram,
+                    content: Output.FileReference(path: outputPath,
+                                               format: "svg")
+                )
+            }
+            else {
+                return Output.Result(status: .ok)
+            }
+        }
+
+        private func validateOutputOptions() throws {
+            guard outputMode == .json else { return }
+
+            guard let output else {
+                throw ToolError.invalidOption(
+                    "output",
+                    "--json requires --output <file>"
+                )
+            }
+            guard output != "-" else {
+                throw ToolError.invalidOption(
+                    "output",
+                    "Option --output - is not allowed with --json; specify a file"
+                )
+            }
         }
     }
 }

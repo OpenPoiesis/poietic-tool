@@ -468,8 +468,8 @@ Output formats:
   or `variant`; variant values use the standard variant encoding.
 
 With `--json`, `run` produces the standard structured command result. When the
-simulation is written to a file, the result carries the resolved `output` path
-and `format`. With `--inline-result`, the result carries `time_settings` and
+simulation is written to a file, the result carries `path` and `format`.
+With `--inline-result`, the result carries `time_settings` and
 typed `columns` directly. The `json` content format is independent of `--json`
 and can be written to a file or standard output like the other formats. See
 [Structured Output](StructuredOutput.md).
@@ -947,15 +947,17 @@ The command reports:
 
 ## Write Graphviz Dot File Command
 
-Write a [Graphviz](https://graphviz.org) DOT file.
+Write a [Graphviz](https://graphviz.org) DOT document.
 
-_Note:_ This command is not using Graphviz directly, it just generates a file
+_Note:_ This command is not using Graphviz directly, it just generates content
 that is processable by the Graphviz toolkit.
 
 Usage:
 
 ```sh
 poietic write-dot [--design <design>] \
+                    [--json] \
+                    [--verbose] \
                     [--name <name>] \
                     [--output <output>] \
                     [--label-attribute <label-attribute>] \
@@ -965,27 +967,32 @@ poietic write-dot [--design <design>] \
 
 Options:
 
-- `-n, --name <name>`: Name of the graph in the output file (default: output)
-- `-o, --output <output>`:   Path to a DOT file where the output will be
-   written. (default: output.dot)
+- `-n, --name <name>`: Name of the graph in the output (default: output)
+- `-o, --output <output>`: Output path. Default or `-` is standard output.
 - `-l, --label-attribute <label-attribute>`: Node attribute that will be used
    as node label (default: id).
 - `-m, --missing-label <missing-label>`: Label used if the node has no label
    attribute (default: `(none)`)
+- `--json`: Produce a structured command result.
+- `--verbose`: Show detailed text output.
 - `--composite <composite>`: Composite or composite version ID.
+
+With `--json`, `--output <file>` is required and the result carries `path` and
+`format`. The content kind is `diagram`. Without `--output`, DOT is written to
+standard output.
 
 Practical options:
 - Use `-l name` to display node name
 - Use `-l formula` to display arithmetic formula of the node.
 
-If you have Graphviz installed, then to process the generated file
-(assuming default `output.dot` output), run:
+If you have Graphviz installed, then to process a generated file:
 
-```
-dot -Tpng -odiagram.png output.dot
+```sh
+poietic write-dot --output diagram.dot -l name
+dot -Tpng -o diagram.png diagram.dot
 ```
 
-This will create `diagram.png` file with the design diagram.
+This will create a `diagram.png` file with the design diagram.
 
 
 ## Export SVG Command
@@ -995,18 +1002,23 @@ Export design as an SVG diagram.
 Usage:
 
 ```sh
-poietic export-svg [--design <design>] [--output <output>] [--pictogram-scale <pictogram-scale>] [--pictogram-line-width <pictogram-line-width>] [--zoom <zoom>] [--composite <composite>] [--pictograms <pictograms>]
+poietic export-svg [--design <design>] [--json] [--verbose] [--output <output>] [--pictogram-scale <pictogram-scale>] [--pictogram-line-width <pictogram-line-width>] [--zoom <zoom>] [--composite <composite>] [--pictograms <pictograms>]
 ```
 
 Options:
 
-- `-o, --output <output>`: Output file path (default: diagram.svg).
+- `-o, --output <output>`: Output path. Default or `-` is standard output.
+- `--json`: Produce a structured command result.
+- `--verbose`: Show detailed text output.
 - `--pictogram-scale <pictogram-scale>`: Scale of pictograms (default: 0.5).
 - `--pictogram-line-width <pictogram-line-width>`: Scale of pictograms (default: 1.0).
 - `--zoom <zoom>`: Zoom level in % (default: 100.0).
 - `--composite <composite>`: Composite or composite version ID. Default: current main composite version.
 - `--pictograms <pictograms>`: File with pictogram collection.
 
+With `--json`, `--output <file>` is required and the result carries `path` and
+`format`. The content kind is `diagram`. Without `--output`, SVG is written to
+standard output.
 
 Pictograms are created by the `pictogram` tool in the [Diagramming](https://github.com/openpoiesis/poietic-diagram))
 package.

@@ -46,6 +46,7 @@ extension Output {
         case editResult = "edit_result"
         case history
         case simulation
+        case diagram
     }
 
     /// A payload with its machine-readable kind.

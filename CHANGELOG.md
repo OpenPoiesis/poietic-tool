@@ -5,7 +5,10 @@
 
 ## Poietic v0.12 (WIP)
 
-- `run` now supports structured `--json` output. In file mode the result carries the output path and format; `--inline-result` embeds the simulation data. With `--json`, a file path is required unless `--inline-result` is used, and content output to standard output is rejected.
+- `run` now supports structured `--json` output. In file mode the result carries `path` and `format`; `--inline-result` embeds the simulation data. With `--json`, a file path is required unless `--inline-result` is used, and content output to standard output is rejected.
+- `write-dot` and `export-svg` now write to standard output by default and support structured `--json` output. With `--json`, `--output <file>` is required and the result carries `path` and `format` with content kind `diagram`.
+- **Breaking change:** `write-dot` and `export-svg` no longer create default output files. Use `--output <file>` to write a file or redirect standard output.
+- Structured file results from `run`, `write-dot`, and `export-svg` report the written file as `path` together with `format`.
 - Added a column-oriented `json` simulation content format for `run`, with `time_settings` and typed `columns` (`double` or `variant`).
 - `metamodel` now supports structured `--json` output using an explicit encoded representation of the core metamodel. The human text, Markdown and HTML formats are still available.
 - **Breaking change:** the `builtins` command was renamed to `features`; it now supports structured `--json` output with operators, functions and variables. No alias is provided.

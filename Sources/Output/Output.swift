@@ -10,4 +10,10 @@
 ///
 public enum Output {}
 
-// Desired final location: Sources/Output (shared text outline and metric text rendering).
+extension Output {
+    /// A reference to a file containing command output content.
+    struct FileReference: Encodable {
+        let path: String
+        let format: String
+    }
+}

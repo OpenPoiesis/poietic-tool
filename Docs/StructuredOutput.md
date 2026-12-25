@@ -51,7 +51,9 @@ The `content.kind` identifies the payload shape. The main payload fields are:
 | `metamodel` | `metamodel` | Encoded metamodel (`name`, `version`, `traits`, `types`, `constraints`, `edge_rules`) |
 | `metamodel <object-type>` | `object_type` | Encoded object type |
 | `features` | `features` | `operators`, `functions`, `variables` |
-| `run` | `simulation` | file output: `output`, `format`; inline: `time_settings`, typed `columns` |
+| `run` | `simulation` | file output: `path`, `format`; inline: `time_settings`, typed `columns` |
+| `write-dot` | `diagram` | `path`, `format` (`dot`) |
+| `export-svg` | `diagram` | `path`, `format` (`svg`) |
 
 Edit subcommands:
 
@@ -121,9 +123,12 @@ the written simulation file:
   "content": {
     "kind": "simulation",
     "data": {
-      "output": "result.csv",
+      "path": "result.csv",
       "format": "csv"
     }
   }
 }
 ```
+
+File results from `run`, `write-dot`, and `export-svg` identify the written file
+with `path` and `format`.

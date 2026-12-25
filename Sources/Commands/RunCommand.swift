@@ -98,14 +98,8 @@ extension PoieticTool {
                 help: "Output path. Default or '-' is standard output. With --json, a file path is required unless --inline-result is used.")
         var outputPath: String?
 
-        struct OutputFile: Encodable {
-            let output: String
-            let format: String
-        }
-
-
         enum Payload: Encodable {
-            case file(OutputFile)
+            case file(Output.FileReference)
             case inline(Output.SimulationResult)
 
             func encode(to encoder: any Encoder) throws {
@@ -265,8 +259,8 @@ extension PoieticTool {
             if outputMode == .json {
                 return Output.Result(
                     kind: .simulation,
-                    content: .file(OutputFile(output: contentPath,
-                                              format: contentFormat.rawValue))
+                    content: .file(Output.FileReference(path: contentPath,
+                                                     format: contentFormat.rawValue))
                 )
             }
             else {

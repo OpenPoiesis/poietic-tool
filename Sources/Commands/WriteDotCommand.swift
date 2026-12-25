@@ -51,19 +51,24 @@ let DefaultDOTStyle = DotStyle(
 
 
 extension PoieticTool {
-    struct WriteDOT: ParsableCommand {
+    struct WriteDOT: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(abstract: "Write a Graphviz DOT file.")
 
         @OptionGroup var globalOptions: Options
+        @OptionGroup var outputOptions: OutputOptions
+
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
         
         @Option(name: [.long, .customShort("n")],
                 help: "Name of the graph in the output file")
         var name = "output"
 
         @Option(name: [.long, .customShort("o")],
-                help: "Path to a DOT file where the output will be written.")
-        var output = "output.dot"
+                help: "Output path. Default or '-' is standard output.")
+        var output: String?
 
         @Option(name: [.long, .customShort("l")],
                 help: "Node attribute that will be used as node label")
@@ -76,29 +81,55 @@ extension PoieticTool {
         @Option(name: [.customLong("composite")], help: "Composite or composite version ID")
         var compositeRef: String?
         
-        mutating func run() throws {
+        typealias Payload = Output.FileReference
+
+        mutating func perform() throws -> Output.Result<Payload> {
+            try validateOutputOptions()
+            let outputPath = output ?? "-"
+
             let session = try DesignSession(location: globalOptions.designLocation)
             let composite = try session.version(compositeRef)
 
-            guard let testURL = URL(string: output) else {
-                throw ToolError.malformedLocation(output)
-            }
-            let outputURL: URL
-
-            if testURL.scheme == nil {
-                outputURL = URL(fileURLWithPath: output)
-            }
-            else {
-                outputURL = testURL
-            }
-
-            let exporter = DotExporter(path: outputURL.path,
+            let exporter = DotExporter(path: outputPath,
                                        name: name,
                                        labelAttribute: labelAttribute,
                                        missingLabel: missingLabel,
                                        style: DefaultDOTStyle)
 
-            try exporter.export(composite)
+            do {
+                try exporter.export(composite)
+            }
+            catch {
+                throw ToolError.unableToWrite(URL(fileURLWithPath: outputPath), error)
+            }
+
+            if outputMode == .json {
+                return Output.Result(
+                    kind: .diagram,
+                    content: Output.FileReference(path: outputPath,
+                                               format: "dot")
+                )
+            }
+            else {
+                return Output.Result(status: .ok)
+            }
+        }
+
+        private func validateOutputOptions() throws {
+            guard outputMode == .json else { return }
+
+            guard let output else {
+                throw ToolError.invalidOption(
+                    "output",
+                    "--json requires --output <file>"
+                )
+            }
+            guard output != "-" else {
+                throw ToolError.invalidOption(
+                    "output",
+                    "Option --output - is not allowed with --json; specify a file"
+                )
+            }
         }
     }
 }
