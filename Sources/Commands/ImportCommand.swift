@@ -13,7 +13,7 @@ import PoieticFlows
 extension PoieticTool {
     struct Import: StructuredOutputCommand {
         static let configuration
-            = CommandConfiguration(abstract: "Import a design into a composite version")
+            = CommandConfiguration(abstract: "Import a design or design fragment into a composite version")
         
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
@@ -30,16 +30,16 @@ extension PoieticTool {
             case auto = "auto" // preserveOrCreate
             case new = "new" // createNew
 
-            var defaultValueDescription: String { "require" }
+            var defaultValueDescription: String { "auto" }
             
             static var allValueStrings: [String] {
                 IdentityMode.allCases.map { $0.rawValue }
             }
         }
         @Option(name: [.customLong("identity")], help: "Object identity mode")
-        var identityMode: IdentityMode = .require
+        var identityMode: IdentityMode = .auto
         
-        @Argument(help: "Path to a poietic design to import from")
+        @Argument(help: "Path to a design or an extracted design fragment")
         var fileName: String
 
         struct Payload: Encodable, OutputTextPresentable {

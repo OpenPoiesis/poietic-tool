@@ -31,7 +31,7 @@ Command summary:
 |`validate`| Validate the design or a composite version |
 |`edit`| Edit an object or a selection of objects _(see subcommands below)_ |
 |`import`| Import a design into a composite version |
-|`export`| Export the current composite version or a collection of objects |
+|`extract`| Extract a composite version or a selection of objects as a design document |
 |`run`| Run the simulation and generate output |
 |`write-dot`| Write a Graphviz DOT file |
 |`metamodel`| Describe the metamodel (various output formats) |
@@ -320,7 +320,7 @@ priority                : 0
 
 ## Import Command
 
-Import a design into a composite version.
+Import a design or an extracted design fragment into a composite version.
 
 Usage:
 
@@ -330,7 +330,7 @@ poietic import [--design <design>] [--composite <composite>] [--append-history] 
 
 Arguments:
 
-- `<file-name>`: Path to a poietic design to import from.
+- `<file-name>`: Path to a poietic design or an extracted design fragment.
 
 Options:
 
@@ -339,15 +339,19 @@ Options:
 - `--append-history` / `--no-append-history`: Append the resulting version to
   history. Default: `--append-history`.
 - `--identity <identity>`: Object identity mode. Values: `require`, `auto`,
-  `new`. Default: `require`.
+  `new`. Default: `auto`.
 
-The command imports the current main composite version from the source design
-into a new version of the selected target composite.
+The command imports the current main composite version from a source design, or
+all objects from an extracted content-only fragment, into a new version of the
+selected target composite.
 
 Notes:
 
-- If the imported content requires explicit object IDs, the target design must
-  not already contain objects with those IDs.
+- With `--identity auto`, available object IDs are preserved and conflicting
+  IDs are replaced by new ones. Use this when importing into a design that may
+  already contain the extracted object IDs.
+- With `--identity require`, the target design must not already contain objects
+  with the imported object IDs.
 - The imported content must contain only types the target design supports.
 - Topology type of the imported objects (node, edge, unstructured) is determined
   by the target design object types.
@@ -379,26 +383,50 @@ A valid design exits with status 0. An invalid design reports the issues and
 exits with a non-zero status.
 
 
-## Export Command
+## Extract Command
 
-Export the current composite version or a collection of objects.
+Extract a composite version or a selection of objects as a content-only design
+document.
+
+The extracted document can be used as a standalone design or imported into
+another design or another composite.
 
 Usage:
 
 ```sh
-poietic export [--design <design>] [--composite <composite>] [--output <output>] [<references> ...]
+poietic extract [--design <design>] [--composite <composite>] [--output <output>] [<references> ...]
 ```
 
 Arguments:
 
-- `<references>`: List of references of objects to be exported. Default: all
-  objects in a composite version.
+- `<references>`: Object IDs or names to extract. Default: all objects in the
+  selected composite version.
 
 Options:
 
-- `--composite <composite>`: Composite or composite version ID to export.
+- `--composite <composite>`: Composite or composite version ID to extract from.
   Default: current main composite version.
 - `-o, --output <output>`: Output path. Default or `-` is standard output.
+
+When references are provided, nodes and unstructured objects are included.
+An edge is included only when the edge itself and both of its endpoints are
+selected. Multiple references to the same object are treated as one.
+
+The extracted document contains only the selected objects. It does not include
+other composite versions, roots or history.
+
+Examples:
+
+```sh
+# Extract all objects from one composite version
+poietic extract --design model.poietic --composite <composite> --output alternative.poietic
+
+# Extract a selection into a fragment
+poietic extract --design model.poietic --output fragment.poietic <object-reference> ...
+
+# Import the fragment into another design
+poietic import --design other.poietic --identity auto fragment.poietic
+```
 
 
 ## Run Command

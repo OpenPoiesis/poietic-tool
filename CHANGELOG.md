@@ -5,6 +5,9 @@
 
 ## Poietic v0.12 (WIP)
 
+- **Breaking change:** the `export` command was renamed to `extract`; it extracts a composite version or object selection as a content-only design document. No alias is provided.
+- `extract` ignores duplicate object references in a selection.
+- `import` now defaults to `--identity auto`, preserving available object IDs and creating new IDs for conflicts.
 - `run` now supports structured `--json` output. In file mode the result carries `path` and `format`; `--inline-result` embeds the simulation data. With `--json`, a file path is required unless `--inline-result` is used, and content output to standard output is rejected.
 - `write-dot` and `export-svg` now write to standard output by default and support structured `--json` output. With `--json`, `--output <file>` is required and the result carries `path` and `format` with content kind `diagram`.
 - **Breaking change:** `write-dot` and `export-svg` no longer create default output files. Use `--output <file>` to write a file or redirect standard output.

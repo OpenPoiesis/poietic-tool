@@ -28,7 +28,7 @@ struct PoieticTool: ParsableCommand {
             Validate.self,
             Edit.self,
             Import.self,
-            Export.self,
+            Extract.self,
             Run.self,
             WriteDOT.self,
             MetamodelCommand.self,

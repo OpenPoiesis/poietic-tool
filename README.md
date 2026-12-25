@@ -48,8 +48,8 @@ Command summary:
 |`inspect`| Inspect an object |
 |`validate`| Validate the design or a composite version |
 |`edit`| Edit an object or a selection of objects _(see subcommands below)_ |
-|`import`| Import a design into a composite version |
-|`export`| Export the current composite version or a collection of objects |
+|`import`| Import a design or design fragment into a composite version |
+|`extract`| Extract a composite version or a selection of objects as a design document |
 |`run`| Run the simulation and generate output |
 |`write-dot`| Write a Graphviz DOT file |
 |`metamodel`| Describe the metamodel (various output formats) |
