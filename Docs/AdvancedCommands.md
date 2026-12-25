@@ -26,6 +26,12 @@ Advanced top-level commands:
 |:----|:----|
 |`set-root`| Set or unset a named root composite |
 
+Advanced `list` sub-commands:
+
+| Command | Overview |
+|:----|:----|
+|`roots`| List named root composites |
+
 ## Composite References
 
 The design consists of composites and composite versions. A composite ID
@@ -44,11 +50,11 @@ composites; those names are not used by the current tool.
 ## Roots
 
 Roots are named references to composites stored with the design, outside the
-undo/redo history. The root named `main` is used as the default composite for
-commands that accept `--composite`.
+undo/redo history. They are an advanced, system-level concern. The root named
+`main` is used as the default composite for commands that accept `--composite`.
 
 Use `set-root NAME COMPOSITE_ID` to set a root and `set-root --unset NAME` to
-unset it. 
+unset it. Use `list roots` or `info` to inspect the current roots. 
 
 Setting main does not modify history. If the history head references a version of new main
 composite, as it normally does after creating or editing, that version becomes the
@@ -56,7 +62,7 @@ current main version. Explicit composite or version reference is required if the
 is not referenced by the history.
 
 
-See [Set Root Command](Tool.md#set-root-command).
+See [Set Root Command](Tool.md#set-root-command) and [List Command](Tool.md#list-command).
 
 ## Undo and Redo Targets
 

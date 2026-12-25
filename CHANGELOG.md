@@ -5,6 +5,12 @@
 
 ## Poietic v0.12 (WIP)
 
+- Added structured command output with `--json` for `new`, `info`, `inspect`, `validate`, `import`, `set-root`, all `edit` subcommands, and all `list` subcommands. Results use a versioned envelope; `--verbose` adds detail to human-readable output.
+- **Breaking change:** `show` is renamed to `inspect`; `--debug` is replaced by the shared `--verbose`.
+- **Breaking change:** `list` is now a command group instead of defaulting to all objects. Use `list objects` for the previous all-objects view; the old positional list type and the `all` alias are gone. Design-level subcommands no longer accept `--composite` or `--type`.
+- Added `list roots` for named root mappings. `list graphical-functions` now honors `--type`; `list pseudo-equations` reports simulation planning failures.
+- `validate` now exits with a non-zero status when the design is invalid.
+- The short `-v` alias for `--verbose` was removed from `edit auto-parameters`; use the shared `--verbose`.
 - **Breaking change:** `new` now creates an empty main composite by default. The `--create-main` option was replaced by `--create-empty`/`--no-create-empty` and `--set-main`/`--no-set-main`; use `--no-create-empty` to create a design without composites.
 - `new --import` imports into a composite and sets it as main by default; use `--no-set-main` to leave the imported composite unrooted.
 - **Breaking change:** `edit create-composite` no longer automatically sets the new composite as main. Use the new `--set-main` option or `set-root main` to assign it; otherwise it remains unrooted.
@@ -12,7 +18,6 @@
 - `info` now lists roots and works for designs without a main composite.
 - introduced concept of Composites
 - **Breaking change:** composite selection now uses `--composite <composite-or-version-id>` instead of `--plane`. A composite ID selects its current version from history. Named composites are no longer supported.
-- **Breaking change:** `list` uses `composites` and `versions` instead of `named-planes` and `planes`; `list history` lists history point IDs.
 - `edit undo` and `edit redo` can target a composite version with `--composite-version` or a history point with `--history-point`, and report the reached history point and main composite version.
 - (FIX) `info` reports history point count for the active undo/current/redo chain only.
 - (FIX) Undo to an older history point no longer breaks the order of subsequent redo operations. (from PoieticCore)

@@ -44,8 +44,8 @@ Command summary:
 |`new`| Create an empty design |
 |`set-root`| Set or unset a named root composite |
 |`info`| Get information about the design |
-|`list`| List design content |
-|`show`| Describe an object |
+|`list`| List design entities and composite content |
+|`inspect`| Inspect an object |
 |`validate`| Validate the design or a composite version |
 |`edit`| Edit an object or a selection of objects _(see subcommands below)_ |
 |`import`| Import a design into a composite version |
@@ -74,7 +74,14 @@ Edit sub-commands:
 |`create-composite`| Create a new composite |
 |`remove-composite`| Remove a composite with all of its versions |
 
-Use `--help` with a desired command to learn more.
+Use `--help` with a desired command to learn more. The `list` command is a
+command group; run `poietic list --help` to see its subcommands.
+
+### Structured Output
+
+Commands that support structured output accept `--json`; use `--verbose` for
+more detailed human-readable diagnostics. See
+[Structured Output](Docs/StructuredOutput.md) for the envelope and payloads.
 
 ### Pseudo-REPL
 

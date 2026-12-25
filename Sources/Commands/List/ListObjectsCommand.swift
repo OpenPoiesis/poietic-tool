@@ -10,8 +10,7 @@ extension PoieticTool {
     struct ListObjects: StructuredOutputCommand {
         static let configuration = CommandConfiguration(
             commandName: "objects",
-            abstract: "List objects in a composite version",
-            aliases: ["all"]
+            abstract: "List objects in a composite version"
         )
 
         @OptionGroup var globalOptions: Options

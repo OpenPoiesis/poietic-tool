@@ -16,6 +16,9 @@ poietic edit --help
 poietic edit add --help
 ```
 
+Commands that support structured output can return JSON results; see
+[Structured Output](StructuredOutput.md).
+
 Command summary:
 
 | Command | Overview |
@@ -23,8 +26,8 @@ Command summary:
 |`new`| Create an empty design |
 |`set-root`| Set or unset a named root composite |
 |`info`| Get information about the design |
-|`list`| List design content |
-|`show`| Describe an object |
+|`list`| List design entities and composite content |
+|`inspect`| Inspect an object |
 |`validate`| Validate the design or a composite version |
 |`edit`| Edit an object or a selection of objects _(see subcommands below)_ |
 |`import`| Import a design into a composite version |
@@ -80,7 +83,7 @@ poietic new
 ### Object References
 
 Multiple commands operating on objects expect an object reference. For example
-the `show` command or any of the `edit` sub-commands. Object reference can be
+the `inspect` command or any of the `edit` sub-commands. Object reference can be
 given directly either as object ID or as object name.
 
 When an object ID is provided, it must exist in the selected composite version.
@@ -107,7 +110,8 @@ Roots are named references to composites stored with the design. The root named
 `main` identifies the main model composite used when a command does not specify
 a composite. Other roots are available for application use.
 
-Use `set-root` to set or unset them and `info` to list them.
+Roots are an advanced, system-level concern. Use `set-root` to edit them;
+use `list roots` or `info` to inspect them.
 A root can be set to any existing composite
 
 **Important**: setting `main` does not select a composite version,
@@ -227,44 +231,53 @@ describe the active undo/current/redo chain.
 
 ## List Command
 
-List design content.
+List design entities and composite content – a command group for design views.
 
-Usage:
+Run `poietic list --help` to see the available views – sub-commands.
 
-```
-poietic list [--design <design>] [--composite <composite>] [--type <type>] [<list-type>]
-```
+Every view supports structured output with `--json` and more details with `--verbose`.
 
-`--composite` selects the composite version used by the object list types. If
-not specified, the current main composite version is used.
+**Design-level views:**
 
-Design-level list types ignore `--composite` and `--type`:
-
-- `composites`: List composite IDs.
-- `versions`: List all composite version IDs.
+- `composites`: List composite IDs, sorted by ID.
+- `versions`: List composite version IDs, sorted by ID.
 - `history`: List history point IDs for undo and redo.
+- `roots`: List named root composites with their composite IDs. Roots are an
+  advanced, system-level mapping.
 
-Object list types operate on the selected composite version:
+**Composite views:**
 
-- `all`: List all objects in groups: unstructured objects, nodes and edges.
+- `objects`: List all objects in groups: unstructured objects, nodes and edges.
   Each entry contains object ID, object type name and object name.
 - `names`: List only names of objects.
-- `formulas`: List arithmetic formulas in the form: `name = formula`, for example
-  `growth_goal = capital * 0.1`.
-- `pseudo-equations`: List equations for stocks.
+- `formulas`: List arithmetic formulas in the form `name = formula`, for
+  example `growth_goal = capital * 0.1`.
 - `graphical-functions`: List graphical function points.
+- `pseudo-equations`: List equations for stocks.
 
-`--type` filters object lists by object type name.
+Options for composite views:
 
+- `--composite <composite>`: Selects the composite or composite version to list. If not provided,
+  current version of the main composite will be listed.
+- `--type <object_type>`: Filter objects by their object type.
 
-## Show Command
+Examples:
+
+```sh
+poietic list composites
+poietic list objects --type Stock
+poietic list formulas --composite 2
+poietic list roots
+```
+
+## Inspect Command
 
 Describe a design object.
 
 Usage:
 
 ```sh
-poietic show [--design <design>] [--composite <composite>] [--debug] <reference>
+poietic inspect [--design <design>] [--json] [--verbose] [--composite <composite>] <reference>
 ```
 
 Arguments:
@@ -275,25 +288,33 @@ Options:
 
 - `--composite <composite>`: Composite or composite version ID to get the object
   from. Default: current main composite version.
-- `--debug`: Show detailed debug information.
+- `--verbose`: Show more detailed object information.
 
-The text output is grouped by traits of the object's type.
+The text output is grouped into an object section and an attributes section.
+Stored attribute values and details of the object type are shown.
 
 Example:
 
 ```
-% poietic show depreciation
-Type                : FlowRate
-Object ID           : 26
-Snapshot ID         : 27
-Topology            : node
-Traits:             : Name, Formula, FlowRate, ComputedValue, NumericIndicator, DiagramNode
+% poietic inspect depreciation
+
+Object
+
+Type                    : FlowRate
+Object ID               : 6
+Version ID              : 5
+Topology                : node
+Traits                  : Name, Color, Formula, FlowRate, ComputedValue, NumericValue, DiagramBlock
+Normalized Name         : depreciation
+Display Name            : depreciation
 
 Attributes
-name                : depreciation
-formula             : capital / capital_lifetime
-priority            : 0
-z_index             : 0
+
+name                    : depreciation
+color                   : (no value)
+formula                 : {capital} / {capital_lifetime}
+priority                : 0
+...
 ```
 
 
@@ -353,6 +374,9 @@ Options:
 
 - `--composite <composite>`: Composite or composite version ID to validate.
   Default: current main composite version.
+
+A valid design exits with status 0. An invalid design reports the issues and
+exits with a non-zero status.
 
 
 ## Export Command
@@ -466,6 +490,8 @@ There are multiple commands for model editing:
 - `prune-history`: Remove versions of a composite from the history
 - `create-composite`: Create a new composite
 - `remove-composite`: Remove a composite with all of its versions
+
+All edit commands support `--json` and `--verbose`; see [Structured Output](StructuredOutput.md).
 
 Most edit commands accept:
 
@@ -654,7 +680,7 @@ poietic edit auto-parameters [--design <design>] [--composite <composite>] [--ap
 
 Options:
 
-- `-v, --verbose`: Print IDs of created and removed edges.
+- `--verbose`: Print IDs of created and removed edges.
 
 The Stock and Flow model requires that all parameters used in formulas
 must be connected to their corresponding nodes. Moreover, there must be no
@@ -960,5 +986,5 @@ The nice to have commands and functionalities:
 - `compare` or `diff` – compare two designs
 - `merge` merge two or more designs, with rules and conflict resolution
 - `edit change-type` – change object type
-- more input/output in JSON or CSV format
+- structured JSON output for the remaining commands
 
