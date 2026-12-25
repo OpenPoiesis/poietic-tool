@@ -12,7 +12,7 @@ import PoieticFlows
 // TODO: Allow setting attributes on creation
 
 extension PoieticTool {
-    struct Connect: ParsableCommand {
+    struct Connect: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(
                 commandName: "connect",
@@ -20,6 +20,11 @@ extension PoieticTool {
             )
 
         @OptionGroup var globalOptions: Options
+        @OptionGroup var outputOptions: OutputOptions
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
+
         @OptionGroup var options: EditOptions
 
         @Argument(help: "Type of the connection to be created")
@@ -34,7 +39,21 @@ extension PoieticTool {
         @Argument(help: "Attributes to be set in form 'attribute=value'")
         var attributeAssignments: [String] = []
 
-        mutating func run() throws {
+        struct Payload: Encodable, OutputTextPresentable {
+            let edgeID: String
+            let compositeVersionID: String
+
+            var outputText: String {
+                "Created edge \(edgeID) in composite version \(compositeVersionID)"
+            }
+
+            enum CodingKeys: String, CodingKey {
+                case edgeID = "edge_id"
+                case compositeVersionID = "composite_version_id"
+            }
+        }
+
+        mutating func perform() throws -> Output.Result<Payload> {
             let session = try DesignSession(location: globalOptions.designLocation)
             let trans = try session.createDraft(deriving: options.deriveRef)
 
@@ -80,7 +99,11 @@ extension PoieticTool {
             
             try session.save(appendHistory: options.appendHistory)
 
-            infoPrint("Created edge \(edge.objectID) in composite version \(trans.id)")
+            return Output.Result(
+                kind: .editResult,
+                content: Payload(edgeID: edge.objectID.stringValue,
+                                 compositeVersionID: trans.id.stringValue)
+            )
         }
     }
 

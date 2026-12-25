@@ -33,7 +33,7 @@ extension PoieticTool {
 
             let removed = draft.removeCascading(object.objectID)
 
-            try session.save(appendHistory: options.appendHistory)
+            try session.legacySave(appendHistory: options.appendHistory)
 
             infoPrint("Removed object: \(object.objectID)")
             if !removed.isEmpty {

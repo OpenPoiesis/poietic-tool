@@ -68,7 +68,7 @@ extension PoieticTool {
 
             align(objects: objects, mode: mode, spacing: spacing)
             
-            try session.save(appendHistory: options.appendHistory)
+            try session.legacySave(appendHistory: options.appendHistory)
         }
     }
 }

@@ -15,6 +15,7 @@ let DesignEnvironmentVariable = "POIETIC_DESIGN"
 /// Error thrown by the command-line tool.
 ///
 enum ToolError: Error, CustomStringConvertible {
+    // Unrecoverable and programming errors
     case internalError(String)
     case internalSystemError(InternalSystemError)
 
@@ -28,18 +29,22 @@ enum ToolError: Error, CustomStringConvertible {
     case designLoaderError(DesignLoaderError, URL?)
     case unableToWrite(URL, any Error)
     
+    // Design errors
+    // Three levels of errors: structural integrity -> metamodel -> domain
+    // - structural integrity error: the design structures are corrupted, can not be read or saved in this state
+    // - metamodel error: design does not conform to the metamodel
+    // - (problem) domain error: reported by a problem domain (such as simulation planner) through the world issues
+    case structuralIntegrity(StructuralIntegrityError)
+    case metamodelIssues([Output.Issue])
+    case domainIssues([Output.Issue])
+    
+
     // Identity errors
     case IDRequired(String)
     case invalidID(String)
     case unknownID(PersistentID, IdentityKind, String)
     case duplicateID(PersistentID, IdentityKind)
 
-    // Design errors
-    case designIssues([ObjectID:[Issue]])
-    case brokenStructuralIntegrity(StructuralIntegrityError)
-
-    case validationFailed
-    
     // Simulation errors
     case unknownVariables([String])
     case simulationFailed(String)
@@ -106,20 +111,12 @@ enum ToolError: Error, CustomStringConvertible {
             return "Unable to write to \(url): \(error)"
 
         // Design Errors
-        case .brokenStructuralIntegrity(let error):
+        case .structuralIntegrity(let error):
             return "Broken structural integrity: \(error)"
-        case .validationFailed:
-            return "Design validation failed"
-
-        case .designIssues(let issues):
-            var detail: String = ""
-            if !issues.isEmpty {
-                detail += "\(issues.count) objects with errors"
-            }
-            if detail == "" {
-                detail = "unspecified planning error(s)"
-            }
-            return "Simulation planning failed: \(detail)"
+        case .metamodelIssues(let issues):
+            return "Design does not conform to the metamodel: \(issues.count) issue(s)"
+        case .domainIssues(let issues):
+            return "Problem domain reported \(issues.count) issue(s)"
 
         case .unknownVariables(let names):
             let varlist = names.joined(separator: ", ")
@@ -185,12 +182,12 @@ enum ToolError: Error, CustomStringConvertible {
         case .unableToWrite(_, _):
             return nil
 
-        case .brokenStructuralIntegrity(_):
+        case .structuralIntegrity(_):
             return "Unfortunately the only way is to inspect the database. You can try jq tool (third party) to perform surgery"
-        case .validationFailed:
+        case .metamodelIssues(_):
             return "Make sure that the design is conforming to the metamodel. (In the future there will be 'doctor' command to help you.)"
-        case .designIssues(_):
-            return "Make sure that the design is conforming to the metamodel and the rules of simulation. (In the future there will be 'doctor' command to help you.)"
+        case .domainIssues(_):
+            return "Make sure that the design is conforming to the metamodel and the rules of the problem domain. (In the future there will be 'doctor' command to help you.)"
 
         case .unknownVariables(_):
             return "See the list of available simulation variables using the 'list' command."

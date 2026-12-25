@@ -87,16 +87,13 @@ poietic edit add FlowRate name=expenses formula=50
 
             }
 
-            switch try session.saveForOutput(appendHistory: options.appendHistory) {
-            case .saved:
-                return Output.Result(
-                    kind: .editResult,
-                    content: Payload(objectID: object.objectID.stringValue,
-                                     compositeVersionID: trans.id.stringValue)
-                )
-            case .designIssues(let issues):
-                return Output.Result(status: .error, issues: issues, error: .designIssues)
-            }
+            try session.save(appendHistory: options.appendHistory)
+
+            return Output.Result(
+                kind: .editResult,
+                content: Payload(objectID: object.objectID.stringValue,
+                                 compositeVersionID: trans.id.stringValue)
+            )
         }
     }
 }

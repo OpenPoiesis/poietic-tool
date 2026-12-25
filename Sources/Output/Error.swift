@@ -38,10 +38,17 @@ extension Output {
 }
 
 extension Output.Error {
-    /// A change was rejected because it produced metamodel findings.
-    public static let designIssues = Output.Error(
-        code: "design_issues",
-        message: "Design validation failed",
+    /// A change was rejected because the design does not conform to the metamodel.
+    public static let metamodelIssues = Output.Error(
+        code: "metamodel_issues",
+        message: "Design does not conform to the metamodel",
         hints: ["Review the design issues and correct the design."]
+    )
+
+    /// A problem domain refused the design through its reported issues.
+    public static let domainIssues = Output.Error(
+        code: "domain_issues",
+        message: "Problem domain reported design issues",
+        hints: ["Review the reported design issues."]
     )
 }

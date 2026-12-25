@@ -35,17 +35,48 @@ extension StructuredOutputCommand {
             result = try perform()
         }
         catch let error as ToolError {
-            guard outputMode == .json else { throw error }
+            let failure: Output.Result<Payload>
 
-            let failure = Output.Result<Payload>(
-                status: .error,
-                error: Output.Error(
-                    // TODO: stable error-code mapping.
-                    code: "tool_error",
-                    message: error.description,
-                    hints: error.hint.map { [$0] } ?? []
+            switch error {
+            case .structuralIntegrity:
+                guard outputMode == .json else { throw error }
+                failure = Output.Result<Payload>(
+                    status: .error,
+                    error: Output.Error(
+                        code: "structural_integrity",
+                        message: error.description,
+                        hints: error.hint.map { [$0] } ?? []
+                    )
                 )
-            )
+
+            case .metamodelIssues(let issues):
+                failure = Output.Result<Payload>(
+                    status: .error,
+                    issues: issues,
+                    error: .metamodelIssues
+                )
+
+            case .domainIssues(let issues):
+                failure = Output.Result<Payload>(
+                    status: .error,
+                    issues: issues,
+                    error: .domainIssues
+                )
+
+            default:
+                guard outputMode == .json else { throw error }
+
+                failure = Output.Result<Payload>(
+                    status: .error,
+                    error: Output.Error(
+                        // TODO: stable error-code mapping.
+                        code: "tool_error",
+                        message: error.description,
+                        hints: error.hint.map { [$0] } ?? []
+                    )
+                )
+            }
+
             try presenter.present(failure)
             throw ExitCode.failure
         }

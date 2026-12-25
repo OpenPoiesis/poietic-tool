@@ -82,7 +82,7 @@ extension PoieticTool {
                 }
             }
             else {
-                try session.save(appendHistory: options.appendHistory)
+                try session.legacySave(appendHistory: options.appendHistory)
                 infoPrint("Added \(proposal.toAdd.count) edges and removed \(proposal.toRemove.count) edges.")
             }
         }

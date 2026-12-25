@@ -78,7 +78,7 @@ extension PoieticTool {
                 angle += step
             }
             
-            try session.save(appendHistory: options.appendHistory)
+            try session.legacySave(appendHistory: options.appendHistory)
         }
     }
 }

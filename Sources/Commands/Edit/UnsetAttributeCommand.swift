@@ -60,17 +60,14 @@ extension PoieticTool {
                 mutableObject.removeAttribute(forKey: name)
             }
 
-            switch try session.saveForOutput(appendHistory: options.appendHistory) {
-            case .saved:
-                return Output.Result(
-                    kind: .editResult,
-                    content: Payload(objectID: object.objectID.stringValue,
-                                     compositeVersionID: draft.id.stringValue,
-                                     attributes: names)
-                )
-            case .designIssues(let issues):
-                return Output.Result(status: .error, issues: issues, error: .designIssues)
-            }
+            try session.save(appendHistory: options.appendHistory)
+
+            return Output.Result(
+                kind: .editResult,
+                content: Payload(objectID: object.objectID.stringValue,
+                                 compositeVersionID: draft.id.stringValue,
+                                 attributes: names)
+            )
         }
     }
 }

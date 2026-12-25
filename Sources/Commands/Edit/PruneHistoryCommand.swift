@@ -71,7 +71,7 @@ extension PoieticTool {
             
             let removed = design.prune(compositeID, keeping: keepID)
 
-            try session.save()
+            try session.legacySave()
             
             if removed.count > 0 {
                 infoPrint("Removed \(removed.count) versions.")

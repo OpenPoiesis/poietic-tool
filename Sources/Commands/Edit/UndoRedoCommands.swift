@@ -58,7 +58,7 @@ extension PoieticTool {
                 design.undo()
             }
 
-            try session.save()
+            try session.legacySave()
             printHistoryResult("undo", design: design)
         }
 
@@ -122,7 +122,7 @@ extension PoieticTool {
                 design.redo()
             }
 
-            try session.save()
+            try session.legacySave()
             printHistoryResult("redo", design: design)
         }
 

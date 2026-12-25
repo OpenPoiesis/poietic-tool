@@ -40,7 +40,7 @@ extension PoieticTool {
                 session.design.removeComposite(id)
             }
 
-            try session.save()
+            try session.legacySave()
             infoPrint("Removed \(toRemove.count) composites.")
         }
     }

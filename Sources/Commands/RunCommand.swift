@@ -108,7 +108,7 @@ extension PoieticTool {
             
             guard let plan: SimulationPlan = world.singleton() else {
                 printIssues(world)
-                throw ToolError.designIssues(world.issues)
+                throw ToolError.domainIssues(Output.Issue.makeIssues(from: world))
             }
             
             var timeSettings: SimulationTimeSettings = world.singleton() ?? SimulationTimeSettings()

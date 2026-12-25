@@ -91,11 +91,6 @@ class DesignSession {
     /// - SeeAlso: ``save(replacing:appendHistory:)``, ``createTransaction(deriving:)``, ``createTransaction()``
     ///
     var transaction: Transaction? = nil
-
-    enum SaveResult {
-        case saved
-        case designIssues([Output.Issue])
-    }
     
     /// Create a new session given the URL and optional design.
     ///
@@ -258,35 +253,38 @@ class DesignSession {
         return transaction
     }
 
-    /// Accept pending transaction and save the design.
-    func save(appendHistory: Bool = true) throws (ToolError) {
+    /// Legacy save path that prints commit issues.
+    ///
+    /// TODO: Remove once all editing commands use ``save(appendHistory:)``.
+    func legacySave(appendHistory: Bool = true) throws (ToolError) {
         try commit(appendHistory: appendHistory)
         try persist()
     }
 
-    // TODO: Rename to save(...) and drop the legacy save(...)
+    // TODO: Remove the legacy save/commit path after all commands are converted.
     /// Accept the pending transaction and save the design, reporting commit issues instead of
     /// printing them.
     ///
-    /// Structural integrity failures are thrown as command errors. Metamodel findings are returned
-    /// as `.designIssues`; the transaction is not persisted in that case.
-    func saveForOutput(appendHistory: Bool = true) throws (ToolError) -> SaveResult {
+    /// Structural integrity failures are thrown as command errors. Metamodel findings are thrown
+    /// as `.metamodelIssues`; the transaction is not persisted in that case.
+    func save(appendHistory: Bool = true) throws (ToolError) {
         if let transaction {
             do {
                 try design.commit(transaction, appendHistory: appendHistory)
             }
             catch {
+                // TODO: Move the structural/metamodel split and detailed re-diagnosis to core
+                // once CommitError separates those two levels.
                 for validation in error.validation.values {
                     if case let .brokenStructuralIntegrity(subError) = validation {
-                        throw ToolError.brokenStructuralIntegrity(subError)
+                        throw ToolError.structuralIntegrity(subError)
                     }
                 }
-                return .designIssues(commitErrorToIssues(error))
+                throw ToolError.metamodelIssues(commitErrorToIssues(error))
             }
             self.transaction = nil
         }
         try persist()
-        return .saved
     }
     
     /// Try to commit an open transaction.
@@ -301,7 +299,7 @@ class DesignSession {
         }
         catch {
             try handleTransactionError(error)
-            throw ToolError.validationFailed
+            throw ToolError.metamodelIssues(commitErrorToIssues(error))
         }
         self.transaction = nil
     }
@@ -330,7 +328,7 @@ class DesignSession {
             
             switch validation {
             case let .brokenStructuralIntegrity(subError):
-                throw ToolError.brokenStructuralIntegrity(subError)
+                throw ToolError.structuralIntegrity(subError)
                 
             case .constraintViolation(_),
                     .edgeRuleViolation(_, _),
