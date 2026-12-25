@@ -10,11 +10,8 @@ import PoieticCore
 import PoieticFlows
 import Markdown
 
-// TODO: Add output to JSON
-// TODO: Add output to CSV
-
 extension PoieticTool {
-    struct MetamodelCommand: ParsableCommand {
+    struct MetamodelCommand: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(
                 commandName: "metamodel",
@@ -33,114 +30,114 @@ extension PoieticTool {
         }
         @Option(name: [.long, .customShort("f")], help: "Output format")
         var outputFormat: OutputFormat = .text
-        
+
+        @OptionGroup var outputOptions: OutputOptions
+        var outputMode: OutputMode {
+            outputOptions.jsonResponse ? .json : .text
+        }
+
         @Argument(help: "Object type to show")
         var objectType: String?
 
-        mutating func run() throws {
+        enum Payload: Encodable, OutputTextPresentable {
+            case metamodel(Metamodel, OutputFormat)
+            case objectType(ObjectType, OutputFormat)
+
+            var outputText: String {
+                switch self {
+                case let .metamodel(metamodel, format):
+                    switch format {
+                    case .text: text(metamodel)
+                    case .markdown: metamodel.asMarkdown().format()
+                    case .html: HTMLFormatter.format(metamodel.asMarkdown())
+                    }
+                case let .objectType(type, format):
+                    switch format {
+                    case .text: text(type)
+                    case .markdown: type.asMarkdown().format()
+                    case .html: HTMLFormatter.format(type.asMarkdown())
+                    }
+                }
+            }
+
+            func encode(to encoder: any Encoder) throws {
+                switch self {
+                case .metamodel(let metamodel, _):
+                    try metamodel.encode(to: encoder)
+                case .objectType(let type, _):
+                    try type.encode(to: encoder)
+                }
+            }
+
+            private func text(_ metamodel: Metamodel) -> String {
+                var lines = ["TYPES AND COMPONENTS", ""]
+
+                for type in metamodel.types {
+                    lines.append(text(type))
+                    lines.append("")
+                }
+
+                lines.append("")
+                lines.append("CONSTRAINTS")
+                lines.append("")
+
+                for constraint in metamodel.constraints {
+                    lines.append("\(constraint.name): \(constraint.abstract ?? "(no description)")")
+                }
+
+                lines.append("")
+                return lines.joined(separator: "\n")
+            }
+
+            private func text(_ type: ObjectType) -> String {
+                var lines = ["\(type.name) (\(type.topologyType))"]
+
+                if type.traits.isEmpty {
+                    lines.append("    (no components)")
+                }
+                else {
+                    for attribute in type.attributes {
+                        var description = attribute.type.description
+                        if attribute.optional {
+                            description += ", optional"
+                        }
+                        if let value = attribute.defaultValue,
+                           let defaultString = try? value.stringValue()
+                        {
+                            description += ", default=" + defaultString
+                        }
+
+                        lines.append("    \(attribute.name): \(description)")
+                        if let abstract = attribute.abstract {
+                            lines.append("        - " + abstract)
+                        }
+                    }
+                }
+
+                return lines.joined(separator: "\n")
+            }
+        }
+
+        mutating func perform() throws -> Output.Result<Payload> {
             // TODO: Once we support multiple metamodels, allow selection of a metamodel
             let metamodel = StockFlowDomain.StockFlowMetamodel
-            
+
             if let typeName = objectType {
                 guard let type = metamodel.objectType(name: typeName) else {
                     throw ToolError.unknownObjectType(typeName)
                 }
-                
-                printType(type, format: outputFormat)
+
+                return Output.Result(
+                    kind: .objectType,
+                    content: .objectType(type, outputFormat)
+                )
             }
             else {
-                printAll(metamodel, format: outputFormat)
-            }
-        }
-        
-        func printType(_ type: ObjectType,
-                       format: OutputFormat) {
-            switch format {
-            case .text: printTypeAsText(type)
-            case .markdown: printTypeAsMarkdown(type)
-            case .html: printTypeAsHTML(type)
-            }
-        }
-        func printAll(_ metamodel: Metamodel,
-                      format: OutputFormat) {
-            switch format {
-            case .text: printAllAsText(metamodel)
-            case .markdown: printAllAsMarkdown(metamodel)
-            case .html: printAllAsHTML(metamodel)
+                return Output.Result(
+                    kind: .metamodel,
+                    content: .metamodel(metamodel, outputFormat)
+                )
             }
         }
     }
-
-}
-
-// Output: Text
-// -------------------------------------------------------------------------
-func printAllAsText(_ metamodel: Metamodel) {
-    print("TYPES AND COMPONENTS\n")
-
-    for type in metamodel.types {
-        printTypeAsText(type)
-        print("")
-    }
-    
-    print("\nCONSTRAINTS\n")
-    
-    for constr in metamodel.constraints {
-        print("\(constr.name): \(constr.abstract ?? "(no description)")")
-    }
-    
-    print("")
-
-}
-
-func printTypeAsText(_ type: ObjectType) {
-    print("\(type.name) (\(type.topologyType))")
-
-    if type.traits.isEmpty {
-        print("    (no components)")
-    }
-    else {
-        for attr in type.attributes {
-            var type = attr.type.description
-            let abstract: String
-            if attr.optional {
-                type += ", optional"
-            }
-            if let value = attr.defaultValue,
-               let defaultString = try? value.stringValue()
-            {
-                type += ", default=" + defaultString
-            }
-            print("    \(attr.name): \(type)")
-            if let abstract = attr.abstract {
-                print("        - " + abstract)
-            }
-        }
-    }
-}
-
-// Output: Markdown
-// -------------------------------------------------------------------------
-func printAllAsMarkdown(_ metamodel: Metamodel) {
-    let text = metamodel.asMarkdown().format()
-    print(text)
-}
-
-func printTypeAsMarkdown(_ type: ObjectType) {
-    let text = type.asMarkdown().format()
-    print(text)
-}
-
-// Output: HTML
-// -------------------------------------------------------------------------
-func printAllAsHTML(_ metamodel: Metamodel) {
-    let doc = metamodel.asMarkdown()
-    let text = HTMLFormatter.format(doc)
-    print(text)
-}
-
-func printTypeAsHTML(_ type: ObjectType) {
-    let doc = type.asMarkdown()
-    let text = HTMLFormatter.format(doc)
-    print(text)
 }

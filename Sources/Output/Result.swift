@@ -38,6 +38,8 @@ extension Output {
         case formulas
         case graphicalFunctions = "graphical_functions"
         case pseudoEquations = "pseudo_equations"
+        case metamodel
+        case objectType = "object_type"
         case design
         case validation
         case editResult = "edit_result"
