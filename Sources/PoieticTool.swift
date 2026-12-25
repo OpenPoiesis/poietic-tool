@@ -14,7 +14,7 @@
 struct PoieticTool: ParsableCommand {
     
     // IMPORTANT: Keep this in sync with Core and with git tag
-    static let Version: String = "0.12"
+    static let Version: String = "0.12.0"
     
     static let configuration = CommandConfiguration(
         commandName: "poietic",
