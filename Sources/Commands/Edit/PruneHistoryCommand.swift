@@ -11,7 +11,7 @@ import PoieticCore
 // TODO: Allow "smart" pruning options, such as only non-simulation related changes (position/style); requires composite version diffing
 
 extension PoieticTool {
-    struct PruneHistory: ParsableCommand {
+    struct PruneHistory: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(
                 commandName: "prune-history",
@@ -19,6 +19,10 @@ extension PoieticTool {
             )
 
         @OptionGroup var globalOptions: Options
+        @OptionGroup var outputOptions: OutputOptions
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
         @Option(name: [.customLong("composite")],
                 help: "Composite or composite version ID whose history is pruned. If not provided, the main composite is used.")
         var compositeRef: String?
@@ -26,7 +30,26 @@ extension PoieticTool {
         @Option(name: [.customLong("keep")], help: "Keep composite version with given ID. Must be within the pruned composite.")
         var keepRef: String?
 
-        mutating func run() throws {
+        struct Payload: Encodable, OutputTextPresentable {
+            let compositeID: String
+            let keptVersionID: String
+            let removedVersionIDs: [String]
+
+            var outputText: String {
+                if removedVersionIDs.isEmpty {
+                    return "History is empty, nothing removed."
+                }
+                return "Removed \(removedVersionIDs.count) versions."
+            }
+
+            enum CodingKeys: String, CodingKey {
+                case compositeID = "composite_id"
+                case keptVersionID = "kept"
+                case removedVersionIDs = "removed"
+            }
+        }
+
+        mutating func perform() throws -> Output.Result<Payload> {
             let session = try DesignSession(location: globalOptions.designLocation)
             let design = session.design
             
@@ -71,14 +94,14 @@ extension PoieticTool {
             
             let removed = design.prune(compositeID, keeping: keepID)
 
-            try session.legacySave()
-            
-            if removed.count > 0 {
-                infoPrint("Removed \(removed.count) versions.")
-            }
-            else {
-                infoPrint("History is empty, nothing removed.")
-            }
+            try session.save()
+
+            return Output.Result(
+                kind: .history,
+                content: Payload(compositeID: compositeID.stringValue,
+                                 keptVersionID: keepID.stringValue,
+                                 removedVersionIDs: removed.map { $0.stringValue })
+            )
         }
     }
 
