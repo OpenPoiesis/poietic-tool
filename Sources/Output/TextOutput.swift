@@ -129,19 +129,3 @@ func printObjectIssues(_ objectID: ObjectID, issues: [Issue], version: some Comp
         errorPrint(indent + line)
     }
 }
-func printDesignIssues(_ issues: [Issue], version: some CompositeContent) {
-    errorPrint("[design]")
-    
-    for issue in issues {
-        let severity = issue.severity.description
-        let message = issue.message
-        let line = severity + ": " + message
-        errorPrint("    " + line)
-    }
-}
-
-func printValidationResult(_ result: CompositeValidationResult, in version: some CompositeContent) {
-    printDesignIssues(result.violationsAsIssues(), version: version)
-    printIssues(result.objectIssues(), version: version)
-}
-

@@ -58,7 +58,7 @@ extension PoieticTool {
                 throw ToolError.designLoaderError(error, URL(fileURLWithPath: fileName))
             }
 
-            try session.legacySave(appendHistory: options.appendHistory)
+            try session.save(appendHistory: options.appendHistory)
         }
     }
 }

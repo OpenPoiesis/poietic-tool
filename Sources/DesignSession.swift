@@ -26,8 +26,8 @@ enum DiagramSchedule: ScheduleLabel {}
 /// - The session owns **one** transaction created by ``createDraft(deriving:)`` or
 ///   ``createDraft(composite:)``.
 /// - Session is concluded with ``save(appendHistory:)``, which commits the pending
-///   transaction (if any) and persists the design. On a failed commit, print design
-///   errors and throw.
+///   transaction (if any) and persists the design. Commit failures are thrown as
+///   structured `ToolError` values.
 ///
 /// ## Examples
 ///
@@ -253,44 +253,18 @@ class DesignSession {
         return transaction
     }
 
-    /// Legacy save path that prints commit issues.
+    /// Accept the pending transaction and save the design.
     ///
-    /// TODO: Remove once all editing commands use ``save(appendHistory:)``.
-    func legacySave(appendHistory: Bool = true) throws (ToolError) {
-        try commit(appendHistory: appendHistory)
-        try persist()
-    }
-
-    // TODO: Remove the legacy save/commit path after all commands are converted.
-    /// Accept the pending transaction and save the design, reporting commit issues instead of
-    /// printing them.
-    ///
-    /// Structural integrity failures are thrown as command errors. Metamodel findings are thrown
-    /// as `.metamodelIssues`; the transaction is not persisted in that case.
+    /// Structural integrity failures and metamodel findings are reported through `ToolError`.
     func save(appendHistory: Bool = true) throws (ToolError) {
-        if let transaction {
-            do {
-                try design.commit(transaction, appendHistory: appendHistory)
-            }
-            catch {
-                // TODO: Move the structural/metamodel split and detailed re-diagnosis to core
-                // once CommitError separates those two levels.
-                for validation in error.validation.values {
-                    if case let .brokenStructuralIntegrity(subError) = validation {
-                        throw ToolError.structuralIntegrity(subError)
-                    }
-                }
-                throw ToolError.metamodelIssues(commitErrorToIssues(error))
-            }
-            self.transaction = nil
-        }
+        try commit(appendHistory: appendHistory)
         try persist()
     }
     
     /// Try to commit an open transaction.
     ///
-    /// If a draft contains constraint violations, the violations are printed out in
-    /// a more human-readable format.
+    /// Structural integrity failures are thrown as `.structuralIntegrity`; metamodel findings
+    /// are thrown as `.metamodelIssues`. The transaction remains open when the commit fails.
     ///
     public func commit(appendHistory: Bool = true) throws (ToolError) {
         guard let transaction else { return }
@@ -298,7 +272,13 @@ class DesignSession {
             try design.commit(transaction, appendHistory: appendHistory)
         }
         catch {
-            try handleTransactionError(error)
+            // TODO: Move the structural/metamodel split and detailed re-diagnosis to core
+            // once CommitError separates those two levels.
+            for validation in error.validation.values {
+                if case let .brokenStructuralIntegrity(subError) = validation {
+                    throw ToolError.structuralIntegrity(subError)
+                }
+            }
             throw ToolError.metamodelIssues(commitErrorToIssues(error))
         }
         self.transaction = nil
@@ -316,36 +296,6 @@ class DesignSession {
         }
     }
 
-    private func handleTransactionError(_ error: CommitError) throws (ToolError) {
-        guard let transaction else { return }
-        var violationCount: Int = 0
-        var objectCount: Int = 0
-        var edgeRuleCount: Int = 0
-        
-        for (id, validation) in error.validation {
-            
-            let draft = transaction.draft(id)
-            
-            switch validation {
-            case let .brokenStructuralIntegrity(subError):
-                throw ToolError.structuralIntegrity(subError)
-                
-            case .constraintViolation(_),
-                    .edgeRuleViolation(_, _),
-                    .objectTypeError(_, _):
-                let checker = ConstraintChecker(design.metamodel)
-                let result = checker.diagnose(draft)
-                printValidationResult(result, in: draft)
-                violationCount += result.violations.count
-                objectCount += result.objectErrors.count
-                edgeRuleCount += result.edgeRuleViolations.count
-            }
-        }
-        
-        errorPrint("Constraints violated : " + String(violationCount))
-        errorPrint("Object errors        : " + String(objectCount))
-        errorPrint("Edge rule violations : " + String(edgeRuleCount))
-    }
     private func commitErrorToIssues(_ commitError: CommitError) -> [Output.Issue] {
         guard let transaction else { return [] }
 
