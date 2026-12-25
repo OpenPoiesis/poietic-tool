@@ -8,14 +8,53 @@
 @preconcurrency import ArgumentParser
 import PoieticCore
 
+/// Validate a direct history point reference against the selected chain.
+private func directHistoryPoint(
+    for reference: String,
+    in pointIDs: [HistoryPointID],
+    historyName: String
+) throws (ToolError) -> HistoryPointID {
+    guard let pointID = HistoryPointID(reference) else {
+        throw ToolError.invalidValue("history point", reference)
+    }
+    guard pointIDs.contains(pointID) else {
+        throw ToolError.invalidOption(
+            "--history-point",
+            "History point \(reference) is not in the \(historyName) history")
+    }
+    return pointID
+}
+
 extension PoieticTool {
-    struct Undo: ParsableCommand {
+    struct HistoryPayload: Encodable, OutputTextPresentable {
+        let action: String
+        let historyHeadID: String?
+        let mainCompositeVersionID: String?
+
+        var outputText: String {
+            let head = historyHeadID ?? "(none)"
+            let version = mainCompositeVersionID ?? "(none)"
+            return "Did \(action): history head \(head), main composite version \(version)"
+        }
+
+        enum CodingKeys: String, CodingKey {
+            case action
+            case historyHeadID = "history_head_id"
+            case mainCompositeVersionID = "main_composite_version_id"
+        }
+    }
+
+    struct Undo: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(
                 abstract: "Undo the last change or return to a selected history point"
             )
 
         @OptionGroup var globalOptions: Options
+        @OptionGroup var outputOptions: OutputOptions
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
 
         @Option(name: [.customLong("composite-version")],
                 help: "Composite version ID to undo to. The nearest history point selecting the version is used.")
@@ -25,7 +64,7 @@ extension PoieticTool {
                 help: "History point ID to undo to.")
         var historyPointReference: String?
 
-        mutating func run() throws {
+        mutating func perform() throws -> Output.Result<HistoryPayload> {
             let session = try DesignSession(location: globalOptions.designLocation)
             let design = session.design
 
@@ -58,8 +97,14 @@ extension PoieticTool {
                 design.undo()
             }
 
-            try session.legacySave()
-            printHistoryResult("undo", design: design)
+            try session.save()
+            let resultContent = PoieticTool.HistoryPayload(
+                action: "undo",
+                historyHeadID: design.history.headID.map { "\($0)" },
+                mainCompositeVersionID: design.currentVersionID.map { "\($0)" }
+            )
+
+            return Output.Result(kind: .history, content: resultContent)
         }
 
         private func validateTargetOptions() throws (ToolError) {
@@ -73,13 +118,17 @@ extension PoieticTool {
 }
 
 extension PoieticTool {
-    struct Redo: ParsableCommand {
+    struct Redo: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(
                 abstract: "Redo the last undone change or return to a selected history point"
             )
 
         @OptionGroup var globalOptions: Options
+        @OptionGroup var outputOptions: OutputOptions
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
 
         @Option(name: [.customLong("composite-version")],
                 help: "Composite version ID to redo to. The nearest history point selecting the version is used.")
@@ -89,7 +138,7 @@ extension PoieticTool {
                 help: "History point ID to redo to.")
         var historyPointReference: String?
 
-        mutating func run() throws {
+        mutating func perform() throws -> Output.Result<HistoryPayload> {
             let session = try DesignSession(location: globalOptions.designLocation)
             let design = session.design
 
@@ -122,8 +171,15 @@ extension PoieticTool {
                 design.redo()
             }
 
-            try session.legacySave()
-            printHistoryResult("redo", design: design)
+            try session.save()
+
+            let resultContent = PoieticTool.HistoryPayload(
+                action: "redo",
+                historyHeadID: design.history.headID.map { "\($0)" },
+                mainCompositeVersionID: design.currentVersionID.map { "\($0)" }
+            )
+
+            return Output.Result(kind: .history, content: resultContent)
         }
 
         private func validateTargetOptions() throws (ToolError) {
@@ -137,26 +193,3 @@ extension PoieticTool {
 }
 
 
-/// Validate a direct history point reference against the selected chain.
-private func directHistoryPoint(
-    for reference: String,
-    in pointIDs: [HistoryPointID],
-    historyName: String
-) throws (ToolError) -> HistoryPointID {
-    guard let pointID = HistoryPointID(reference) else {
-        throw ToolError.invalidValue("history point", reference)
-    }
-    guard pointIDs.contains(pointID) else {
-        throw ToolError.invalidOption(
-            "--history-point",
-            "History point \(reference) is not in the \(historyName) history")
-    }
-    return pointID
-}
-
-/// Print the history point and main composite version reached by undo/redo.
-private func printHistoryResult(_ action: String, design: Design) {
-    let head = design.history.headID.map { "\($0)" } ?? "(none)"
-    let version = design.currentVersionID.map { "\($0)" } ?? "(none)"
-    infoPrint("Did \(action): history head \(head), main composite version \(version)")
-}
