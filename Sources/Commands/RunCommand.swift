@@ -25,11 +25,16 @@ extension VariableNameFormat: ExpressibleByArgument {
 }
 
 extension PoieticTool {
-    struct Run: ParsableCommand {
+    struct Run: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(abstract: "Run the simulation and generate output")
 
         @OptionGroup var options: Options
+        @OptionGroup var outputOptions: OutputOptions
+
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
 
         @Option(name: [.customLong("start-time")],
                 help: "Initial time, overrides design-specified initial time")
@@ -51,10 +56,10 @@ extension PoieticTool {
                 help: "Solver to use: euler, rk4 (default: euler)")
         var solverName: String = "euler"
 
-        enum OutputFormat: String, CaseIterable, ExpressibleByArgument{
+        enum OutputFormat: String, CaseIterable, ExpressibleByArgument {
             case csv = "csv"
             case gnuplot = "gnuplot"
-            // case json = "json"
+            case json = "json"
 
             var defaultValueDescription: String { "csv" }
             
@@ -62,8 +67,9 @@ extension PoieticTool {
                 OutputFormat.allCases.map { "\($0)" }
             }
         }
-        @Option(name: [.long, .customShort("f")], help: "Output format")
-        var outputFormat: OutputFormat = .csv
+        @Option(name: [.long, .customShort("f")],
+                help: "Output format (default: csv)")
+        var outputFormat: OutputFormat?
 
         @Option(name: [.customLong("variable"), .customShort("V")],
                 help: "Names of variables to observe in the output. If not specified: time plus all object variables")
@@ -84,22 +90,37 @@ extension PoieticTool {
         @Option(name: [.customLong("composite")], help: "Composite or composite version ID to run. Default: current main composite version.")
         var compositeRef: String?
 
-        /// Path to the output directory.
-        /// The generated files are:
-        /// out/
-        ///     simulation.csv
-        ///     chart-NAME.csv
-        ///     data-NAME.csv
-        ///
-        /// output format:
-        ///     - simple: full state only, as CSV
-        ///     - json: full state with all outputs as structured JSON
-        ///     - dir: directory with all outputs as CSVs (no stdout)
-        ///
-        @Option(name: [.customLong("output"), .customShort("o")], help: "Output path. Default or '-' is standard output.")
-        var outputPath: String = "-"
-        
-        mutating func run() throws {
+        @Flag(name: [.customLong("inline-result")],
+              help: "Include the simulation result in the JSON response. Only valid with --json and without --output or --output-format.")
+        var inlineResult: Bool = false
+
+        @Option(name: [.customLong("output"), .customShort("o")],
+                help: "Output path. Default or '-' is standard output. With --json, a file path is required unless --inline-result is used.")
+        var outputPath: String?
+
+        struct OutputFile: Encodable {
+            let output: String
+            let format: String
+        }
+
+
+        enum Payload: Encodable {
+            case file(OutputFile)
+            case inline(Output.SimulationResult)
+
+            func encode(to encoder: any Encoder) throws {
+                switch self {
+                case .file(let output):
+                    try output.encode(to: encoder)
+                case .inline(let content):
+                    try content.encode(to: encoder)
+                }
+            }
+        }
+
+        mutating func perform() throws -> Output.Result<Payload> {
+            try validateOutputOptions()
+
             let session = try DesignSession(location: options.designLocation)
             try session.setVersion(compositeRef)
             let world = session.world
@@ -107,7 +128,6 @@ extension PoieticTool {
             try world.run(schedule: PlanSchedule.self)
             
             guard let plan: SimulationPlan = world.singleton() else {
-                printIssues(world)
                 throw ToolError.domainIssues(Output.Issue.makeIssues(from: world))
             }
             
@@ -190,23 +210,135 @@ extension PoieticTool {
                 throw ToolError.internalError("Unknown error (no result produced)")
             }
             
-            // FIXME: Collect references instead of whole variables.
-            switch outputFormat {
+            let contentFormat = outputFormat ?? .csv
+            let contentPath = outputPath ?? "-"
+
+            if inlineResult {
+                let content = Output.makeSimulationResult(
+                    from: result,
+                    variables: outputVariables,
+                    world: world,
+                    nameFormat: nameFormat
+                )
+                return Output.Result(kind: .simulation,
+                                     content: .inline(content))
+            }
+
+            switch contentFormat {
             case .csv:
                 let view = SimulationResultView(result: result,
-                                                selection: outputVariables.map {$0.reference} )
-                try writeCSV(path: outputPath, view: view, nameFormat: nameFormat, world: world)
-            case .gnuplot:
-                let writer = GNUPlotBundleWriter()
-                let coalescedPath = outputPath == "-" ? "." : outputPath
-                try writer.write(result: result,
-                                 toPath: coalescedPath,
+                                                selection: outputVariables.map { $0.reference })
+                do {
+                    try writeCSV(path: contentPath,
+                                 view: view,
                                  nameFormat: nameFormat,
                                  world: world)
-//            case .json:
-//                try writeJSON(path: outputPath,
-//                              variables: outputVariables,
-//                              states: simulator.output)
+                }
+                catch {
+                    throw ToolError.unableToWrite(URL(fileURLWithPath: contentPath), error)
+                }
+            case .gnuplot:
+                let writer = GNUPlotBundleWriter()
+                let coalescedPath = contentPath == "-" ? "." : contentPath
+                do {
+                    try writer.write(result: result,
+                                     toPath: coalescedPath,
+                                     nameFormat: nameFormat,
+                                     world: world)
+                }
+                catch let error as ToolError {
+                    throw error
+                }
+                catch {
+                    throw ToolError.unableToWrite(URL(fileURLWithPath: coalescedPath), error)
+                }
+            case .json:
+                let content = Output.makeSimulationResult(
+                    from: result,
+                    variables: outputVariables,
+                    world: world,
+                    nameFormat: nameFormat
+                )
+                try writeSimulationContent(content, to: contentPath)
+            }
+
+            if outputMode == .json {
+                return Output.Result(
+                    kind: .simulation,
+                    content: .file(OutputFile(output: contentPath,
+                                              format: contentFormat.rawValue))
+                )
+            }
+            else {
+                return Output.Result(status: .ok)
+            }
+        }
+
+        private func validateOutputOptions() throws {
+            if inlineResult {
+                guard outputMode == .json else {
+                    throw ToolError.invalidOption(
+                        "inline-result",
+                        "--inline-result requires --json"
+                    )
+                }
+                guard outputPath == nil else {
+                    throw ToolError.invalidOption(
+                        "inline-result",
+                        "--inline-result cannot be combined with --output"
+                    )
+                }
+                guard outputFormat == nil else {
+                    throw ToolError.invalidOption(
+                        "inline-result",
+                        "--inline-result cannot be combined with --output-format"
+                    )
+                }
+            }
+            else if outputMode == .json {
+                guard let outputPath else {
+                    throw ToolError.invalidOption(
+                        "output",
+                        "--json requires --output <file> or --inline-result"
+                    )
+                }
+                guard outputPath != "-" else {
+                    throw ToolError.invalidOption(
+                        "output",
+                        "Option --output - is not allowed with --json; specify a file or use --inline-result"
+                    )
+                }
+            }
+        }
+
+
+        private func writeSimulationContent(_ content: Output.SimulationResult,
+                                            to path: String) throws
+        {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
+
+            let data: Data
+            do {
+                data = try encoder.encode(content)
+            }
+            catch {
+                throw ToolError.internalError(
+                    "Unable to encode simulation result: \(error)"
+                )
+            }
+
+            if path == "-" {
+                print(String(decoding: data, as: UTF8.self))
+            }
+            else {
+                let url = URL(fileURLWithPath: path)
+                do {
+                    try data.write(to: url)
+                }
+                catch {
+                    throw ToolError.unableToWrite(url, error)
+                }
             }
         }
     }

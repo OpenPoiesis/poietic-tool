@@ -414,6 +414,9 @@ poietic run [--design <design>] \
     [--time-step <time-step>] \
     [--solver <solver>] \
     [--output-format <output-format>] \
+    [--json] \
+    [--verbose] \
+    [--inline-result] \
     [--variable <variable> ...] \
     [--all-variables] \
     [--name-format <name-format>] \
@@ -434,6 +437,10 @@ Options:
   step.
 - `--solver <solver>`: Type of solver to use. Default: `euler`.
 - `-f, --output-format <output-format>`: Output format, see below.
+- `--json`: Produce a structured command result.
+- `--verbose`: Show detailed text output.
+- `--inline-result`: Include the simulation result in the JSON response. Only
+  valid with `--json` and without `--output` or `--output-format`.
 - `-V, --variable <variable>`: Variables to observe in the output. If not
   specified: time plus all object variables.
 - `--all-variables`: Include internal and all built-in variables when no
@@ -445,7 +452,9 @@ Options:
   then recomputed from their formula.
 - `--composite <composite>`: Composite or composite version ID to run. Default:
   current main composite version.
-- `-o, --output <output>`: Output path. Default or `-` is standard output.
+- `-o, --output <output>`: Output path. Default or `-` is standard output. With
+  `--json`, a file path is required unless `--inline-result` is used; `-` is
+  rejected.
 
 Output formats:
 
@@ -454,6 +463,16 @@ Output formats:
   Column names are object or variable names. A row is a simulation step.
 - `gnuplot`: Create an output for chart objects, one gnuplot file per chart,
   to be processed later by [gnuplot](http://gnuplot.info).
+- `json`: Create a column-oriented simulation document with `time_settings` and
+  `columns`. Each column has `name`, `type`, and `values`. The type is `double`
+  or `variant`; variant values use the standard variant encoding.
+
+With `--json`, `run` produces the standard structured command result. When the
+simulation is written to a file, the result carries the resolved `output` path
+and `format`. With `--inline-result`, the result carries `time_settings` and
+typed `columns` directly. The `json` content format is independent of `--json`
+and can be written to a file or standard output like the other formats. See
+[Structured Output](StructuredOutput.md).
 
 
 ### Simulation Defaults
@@ -815,10 +834,6 @@ Options:
   for the full metamodel and `object_type` for a single requested type.
 - `--verbose`: Show detailed text output.
 
-The text, Markdown and HTML formats are human output formats. `--json` selects
-the structured result; its content data is the encoded metamodel or object type.
-See [Structured Output](StructuredOutput.md).
-
 Usage:
 
 ```sh
@@ -928,11 +943,6 @@ The command reports:
 - the expression operators, highest precedence first;
 - built-in functions with arguments, return type and description;
 - built-in simulation variables with type and description.
-
-With `--json`, the result has content kind `features`. See
-[Structured Output](StructuredOutput.md) for the payload description.
-
-The command was previously named `builtins`.
 
 
 ## Write Graphviz Dot File Command

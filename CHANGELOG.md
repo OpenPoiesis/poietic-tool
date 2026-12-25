@@ -5,6 +5,8 @@
 
 ## Poietic v0.12 (WIP)
 
+- `run` now supports structured `--json` output. In file mode the result carries the output path and format; `--inline-result` embeds the simulation data. With `--json`, a file path is required unless `--inline-result` is used, and content output to standard output is rejected.
+- Added a column-oriented `json` simulation content format for `run`, with `time_settings` and typed `columns` (`double` or `variant`).
 - `metamodel` now supports structured `--json` output using an explicit encoded representation of the core metamodel. The human text, Markdown and HTML formats are still available.
 - **Breaking change:** the `builtins` command was renamed to `features`; it now supports structured `--json` output with operators, functions and variables. No alias is provided.
 - Added structured command output with `--json` for `new`, `info`, `inspect`, `validate`, `import`, `set-root`, all `edit` subcommands, and all `list` subcommands. Results use a versioned envelope; `--verbose` adds detail to human-readable output.

@@ -51,6 +51,7 @@ The `content.kind` identifies the payload shape. The main payload fields are:
 | `metamodel` | `metamodel` | Encoded metamodel (`name`, `version`, `traits`, `types`, `constraints`, `edge_rules`) |
 | `metamodel <object-type>` | `object_type` | Encoded object type |
 | `features` | `features` | `operators`, `functions`, `variables` |
+| `run` | `simulation` | file output: `output`, `format`; inline: `time_settings`, typed `columns` |
 
 Edit subcommands:
 
@@ -81,3 +82,48 @@ List subcommands:
 | `list graphical-functions` | `graphical_functions` | `functions` entries with `object`, optional `points` |
 | `list pseudo-equations` | `pseudo_equations` | `equations` entries with `stock`, `inflows`, `outflows` |
 
+
+### Simulation content
+
+`run -f json` and the inline data of `run --json --inline-result` use the same
+column-oriented simulation document:
+
+```json
+{
+  "time_settings": {
+    "start_time": 0,
+    "time_step": 1,
+    "final_time": 10
+  },
+  "columns": [
+    {
+      "name": "time",
+      "type": "double",
+      "values": [0, 1, 2]
+    },
+    {
+      "name": "account",
+      "type": "double",
+      "values": [100, 102, 104.04]
+    }
+  ]
+}
+```
+
+Each column carries its `name`, its `type`, and its `values`. The type is
+`double` or `variant`. Variant columns use the standard encoded variant values.
+
+When `run --json --output <file>` is used, the result content instead identifies
+the written simulation file:
+
+```json
+{
+  "content": {
+    "kind": "simulation",
+    "data": {
+      "output": "result.csv",
+      "format": "csv"
+    }
+  }
+}
+```
