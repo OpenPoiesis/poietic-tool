@@ -11,11 +11,16 @@ import PoieticCore
 import PoieticFlows
 
 extension PoieticTool {
-    struct Import: ParsableCommand {
+    struct Import: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(abstract: "Import a design into a composite version")
         
         @OptionGroup var globalOptions: Options
+        @OptionGroup var outputOptions: OutputOptions
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
+
         @OptionGroup var options: EditOptions
 
         // TODO: Specify which composite version to import from a multi-composite file
@@ -36,8 +41,20 @@ extension PoieticTool {
         
         @Argument(help: "Path to a poietic design to import from")
         var fileName: String
+
+        struct Payload: Encodable, OutputTextPresentable {
+            let compositeVersionID: String
+
+            var outputText: String {
+                "Imported design into composite version \(compositeVersionID)"
+            }
+
+            enum CodingKeys: String, CodingKey {
+                case compositeVersionID = "composite_version_id"
+            }
+        }
         
-        mutating func run() throws {
+        mutating func perform() throws -> Output.Result<Payload> {
             let session = try DesignSession(location: globalOptions.designLocation)
             let draft = try session.createDraft(deriving: options.deriveRef)
 
@@ -59,6 +76,11 @@ extension PoieticTool {
             }
 
             try session.save(appendHistory: options.appendHistory)
+
+            return Output.Result(
+                kind: .editResult,
+                content: Payload(compositeVersionID: draft.id.stringValue)
+            )
         }
     }
 }
