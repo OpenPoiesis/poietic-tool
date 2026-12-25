@@ -12,7 +12,7 @@ import PoieticFlows
 // TODO: Add import
 
 extension PoieticTool {
-    struct CreateComposite: ParsableCommand {
+    struct CreateComposite: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(
                 commandName: "create-composite",
@@ -26,6 +26,10 @@ Create a new composite:
             )
 
         @OptionGroup var globalOptions: Options
+        @OptionGroup var outputOptions: OutputOptions
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
 
         @Flag(name: [.customLong("set-main")], inversion: .prefixedNo,
               help: "Set newly created composite as main")
@@ -34,7 +38,21 @@ Create a new composite:
         @Option(name: [.customLong("id")], help: "Create a composite with given id")
         var requestedID: String?
 
-        mutating func run() throws {
+        struct Payload: Encodable, OutputTextPresentable {
+            let compositeID: String
+            let versionID: String
+
+            var outputText: String {
+                "Created composite \(compositeID), version \(versionID)"
+            }
+
+            enum CodingKeys: String, CodingKey {
+                case compositeID = "composite_id"
+                case versionID = "version_id"
+            }
+        }
+
+        mutating func perform() throws -> Output.Result<Payload> {
             let session = try DesignSession(location: globalOptions.designLocation)
             let design = session.design
 
@@ -54,13 +72,20 @@ Create a new composite:
                 draft = transaction.createComposite()
             }
 
+            // The main root can only be set after the composite exists. Commit first, then set
+            // the optional main root, then persist. This explicit split is intentionally not
+            // folded into save().
             try session.commit()
             if setMain {
                 design.setMain(composite: draft.compositeID)
             }
             try session.persist()
 
-            infoPrint("Created composite \(draft.compositeID), version \(draft.id)")
+            return Output.Result(
+                kind: .editResult,
+                content: Payload(compositeID: draft.compositeID.stringValue,
+                                 versionID: draft.id.stringValue)
+            )
         }
     }
 }
