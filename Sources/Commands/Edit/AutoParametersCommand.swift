@@ -19,7 +19,7 @@ let ParameterResolutionSystems: [System.Type] = [
 ]
 
 extension PoieticTool {
-    struct AutoParameters: ParsableCommand {
+    struct AutoParameters: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(
                 commandName: "auto-parameters",
@@ -27,13 +27,38 @@ extension PoieticTool {
             )
 
         @OptionGroup var globalOptions: Options
+        @OptionGroup var outputOptions: OutputOptions
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
+
         @OptionGroup var options: EditOptions
 
-        @Flag(name: [.customLong("verbose"), .customShort("v")],
-                help: "Print created and removed edges")
-        var verbose: Bool = false
+        struct Payload: Encodable, OutputTextPresentable {
+            let added: Int
+            let removed: Int
+            let missingUnnamed: Int
+            let compositeVersionID: String?
 
-        mutating func run() throws {
+            var outputText: String {
+                if added == 0 && removed == 0 {
+                    if missingUnnamed == 0 {
+                        return "All parameter connections seem to be ok."
+                    }
+                    return "No parameter changes."
+                }
+                return "Added \(added) edges and removed \(removed) edges."
+            }
+
+            enum CodingKeys: String, CodingKey {
+                case added
+                case removed
+                case missingUnnamed = "missing_unnamed"
+                case compositeVersionID = "composite_version_id"
+            }
+        }
+        
+        mutating func perform() throws -> Output.Result<Payload> {
             let session = try DesignSession(location: globalOptions.designLocation)
             try session.setVersion(options.deriveRef)
             let draft = try session.createDraft(deriving: options.deriveRef)
@@ -54,7 +79,7 @@ extension PoieticTool {
 
             
             for id in proposal.toRemove {
-                if verbose,
+                if outputOptions.verbose,
                    let object = draft[id],
                    case .edge(let origin, let target) = object.topology
                 {
@@ -68,7 +93,7 @@ extension PoieticTool {
                 let edge = draft.createEdge(StockFlowDomain.Types.Parameter,
                                             origin: edgeProposal.origin,
                                             target: edgeProposal.target)
-                if verbose {
+                if outputOptions.verbose {
                     let originName = draft[edgeProposal.origin]?.name ?? "(unnamed)"
                     let targetName = draft[edgeProposal.target]?.name ?? "(unnamed)"
                     infoPrint("Connected parameter \(originName) (\(edgeProposal.origin)) to \(targetName) (\(edgeProposal.target)), edge: \(edge.objectID)")
@@ -76,15 +101,22 @@ extension PoieticTool {
             }
             
 
+            let versionID: String?
             if proposal.isEmpty {
-                if proposal.missingUnnamed.isEmpty {
-                    infoPrint("All parameter connections seem to be ok.")
-                }
+                versionID = nil
             }
             else {
                 try session.save(appendHistory: options.appendHistory)
-                infoPrint("Added \(proposal.toAdd.count) edges and removed \(proposal.toRemove.count) edges.")
+                versionID = draft.id.stringValue
             }
+
+            return Output.Result(
+                kind: .editResult,
+                content: Payload(added: proposal.toAdd.count,
+                                 removed: proposal.toRemove.count,
+                                 missingUnnamed: proposal.missingUnnamed.count,
+                                 compositeVersionID: versionID)
+            )
         }
     }
 
