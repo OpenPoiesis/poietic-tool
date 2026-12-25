@@ -10,23 +10,37 @@
 import PoieticCore
 
 extension PoieticTool {
-    struct RemoveComposite: ParsableCommand {
+    struct RemoveComposite: StructuredOutputCommand {
         static let configuration
             = CommandConfiguration(
                 abstract: "Remove a composite with all of its versions"
             )
 
         @OptionGroup var globalOptions: Options
+        @OptionGroup var outputOptions: OutputOptions
+        var outputMode: OutputMode {
+            return outputOptions.jsonResponse ? .json : .text
+        }
 
         @Argument(help: "IDs of composites to be removed")
         var references: [String]
+
+        struct Payload: Encodable, OutputTextPresentable {
+            let count: Int
+
+            var outputText: String {
+                if count == 0 {
+                    return "Nothing to be removed"
+                }
+                return "Removed \(count) composite\(count == 1 ? "" : "s")."
+            }
+        }
         
-        mutating func run() throws {
+        mutating func perform() throws -> Output.Result<Payload> {
             let session = try DesignSession(location: globalOptions.designLocation)
 
             guard !references.isEmpty else {
-                infoPrint("Nothing to be removed")
-                return
+                return Output.Result(kind: .editResult, content: Payload(count: 0))
             }
 
             var toRemove: Set<CompositeID> = Set()
@@ -40,8 +54,9 @@ extension PoieticTool {
                 session.design.removeComposite(id)
             }
 
-            try session.legacySave()
-            infoPrint("Removed \(toRemove.count) composites.")
+            try session.save()
+
+            return Output.Result(kind: .editResult, content: Payload(count: toRemove.count))
         }
     }
 }
