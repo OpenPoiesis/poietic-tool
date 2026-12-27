@@ -17,7 +17,7 @@ extension PoieticTool {
         @OptionGroup var outputOptions: OutputOptions
 
         typealias Value = [CompositeID]
-        typealias MachineContent = Output.IDList
+        typealias MachineContent = Output.PersistentIDList
 
         mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
             let session = try context.openDesign(at: globalOptions.designLocation)
@@ -30,7 +30,7 @@ extension PoieticTool {
 
         func machineContent(for outcome: Outcome<Value>,
                             in context: ExecutionContext) -> MachineContent {
-            return Output.IDList(ids: outcome.value.map { $0.stringValue })
+            return Output.PersistentIDList(ids: outcome.value.map { $0.stringValue })
         }
 
         func humanReport(for outcome: Outcome<Value>,

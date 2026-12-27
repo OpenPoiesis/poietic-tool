@@ -46,11 +46,14 @@ extension Output {
         
         // TODO: Revisited, new or confirmed content kinds
         // Generic
-        case idList = "id_list" // TODO: or just `ids`?
+        case persistentID = "persistent_id"
+        case persistentIDList = "persistent_id_list"
+        case artefact
 
         // Specific - Design
         case designInfo = "design_info"
         case roots
+        case rootChange = "root_change"
         case history
 
         // Specific – Entities/Content

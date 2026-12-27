@@ -11,15 +11,12 @@ import PoieticCore
 import PoieticFlows
 
 extension PoieticTool {
-    struct Import: StructuredOutputCommand {
+    struct Import: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(abstract: "Import a design or design fragment into a composite version")
         
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
 
         @OptionGroup var options: EditOptions
 
@@ -42,20 +39,11 @@ extension PoieticTool {
         @Argument(help: "Path to a design or an extracted design fragment")
         var fileName: String
 
-        struct Payload: Encodable, OutputTextPresentable {
-            let compositeVersionID: String
-
-            var outputText: String {
-                "Imported design into composite version \(compositeVersionID)"
-            }
-
-            enum CodingKeys: String, CodingKey {
-                case compositeVersionID = "composite_version_id"
-            }
-        }
+        typealias Value = CompositeVersionID
+        typealias MachineContent = Output.PersistentID
         
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let draft = try session.createDraft(deriving: options.deriveRef)
 
             let rawDesign = try readRawDesign(fromPath: fileName)
@@ -77,11 +65,17 @@ extension PoieticTool {
 
             try session.save(appendHistory: options.appendHistory)
 
-            return Output.Result(
-                kind: .editResult,
-                content: Payload(compositeVersionID: draft.id.stringValue)
-            )
+            return Outcome(value: draft.id)
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return Output.PersistentID(id: outcome.value.stringValue)
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            return "Imported design into composite version \(outcome.value.stringValue)"
         }
     }
 }
-

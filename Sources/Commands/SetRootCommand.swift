@@ -9,7 +9,7 @@
 import PoieticCore
 
 extension PoieticTool {
-    struct SetRoot: StructuredOutputCommand {
+    struct SetRoot: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(
                 commandName: "set-root",
@@ -28,9 +28,6 @@ Unset a root:
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
 
         @Flag(name: [.customLong("unset")],
               help: "Unset a root named")
@@ -42,24 +39,19 @@ Unset a root:
         @Argument(help: "Composite ID to be set")
         var compositeID: String?
 
-        struct Payload: Encodable, OutputTextPresentable {
+        struct SetRootOutcome {
+            let name: String
+            let compositeID: CompositeID?
+            let changed: Bool
+        }
+        typealias Value = SetRootOutcome
+
+        struct MachineContent: OutputContent {
+            var kind: Output.ContentKind { .rootChange }
+
             let name: String
             let compositeID: String?
             let changed: Bool
-
-            var outputText: String {
-                if let compositeID {
-                    if changed {
-                        return "Root '\(name)' set to composite \(compositeID)."
-                    }
-                    return "Root '\(name)' is already \(compositeID). No changes made."
-                }
-
-                if changed {
-                    return "Root '\(name)' unset."
-                }
-                return "Root '\(name)' was not previously set. No changes made."
-            }
 
             enum CodingKeys: String, CodingKey {
                 case name
@@ -68,12 +60,12 @@ Unset a root:
             }
         }
 
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let design = session.design
 
             let rootName = name
-            let result: Payload
+            let result: SetRootOutcome
             var changed = false
 
             if unset {
@@ -84,7 +76,7 @@ Unset a root:
                     design.unsetRoot(name: rootName)
                     changed = true
                 }
-                result = Payload(name: rootName, compositeID: nil, changed: changed)
+                result = SetRootOutcome(name: rootName, compositeID: nil, changed: changed)
             }
             else { // set
                 guard let compositeID else {
@@ -95,16 +87,39 @@ Unset a root:
                     design.setRoot(name: rootName, composite: id)
                     changed = true
                 }
-                result = Payload(name: rootName,
-                                 compositeID: id.stringValue,
-                                 changed: changed)
+                result = SetRootOutcome(name: rootName,
+                                        compositeID: id,
+                                        changed: changed)
             }
 
             if changed {
                 try session.save()
             }
 
-            return Output.Result(kind: .selection, content: result)
+            return Outcome(value: result)
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return MachineContent(name: outcome.value.name,
+                                  compositeID: outcome.value.compositeID?.stringValue,
+                                  changed: outcome.value.changed)
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            let result = outcome.value
+            if let compositeID = result.compositeID {
+                if result.changed {
+                    return "Root '\(result.name)' set to composite \(compositeID.stringValue)."
+                }
+                return "Root '\(result.name)' is already \(compositeID.stringValue). No changes made."
+            }
+
+            if result.changed {
+                return "Root '\(result.name)' unset."
+            }
+            return "Root '\(result.name)' was not previously set. No changes made."
         }
     }
 }

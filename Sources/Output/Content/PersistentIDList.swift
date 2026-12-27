@@ -1,5 +1,5 @@
 //
-//  IDList.swift
+//  PersistentIDList.swift
 //  poietic
 //
 //  Created by Stefan Urbanek on 27/12/2026.
@@ -11,8 +11,8 @@ extension Output {
     /// The entity kind represented by the IDs is known from the request; the
     /// same content schema is reused for lists of composites, versions, and
     /// other persistent identities.
-    struct IDList: OutputContent {
-        var kind: Output.ContentKind { .idList }
+    struct PersistentIDList: OutputContent {
+        var kind: Output.ContentKind { .persistentIDList }
 
         let ids: [String]
     }

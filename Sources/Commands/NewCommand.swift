@@ -11,18 +11,8 @@ import PoieticCore
 import Foundation
 
 
-// TODO: Placeholder
-extension Output {
-    struct NewDesignResult: Encodable {
-        let message: String
-        let location: String
-    }
-}
-extension Output.NewDesignResult: OutputTextPresentable {
-    var outputText: String { "\(message): \(location)" }
-}
 extension PoieticTool {
-    struct NewDesign: StructuredOutputCommand {
+    struct NewDesign: ProjectedOutcomeCommand {
         static let configuration = CommandConfiguration(
             commandName: "new",
             abstract: "Create an empty design."
@@ -31,11 +21,6 @@ extension PoieticTool {
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
 
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
-
-        
         @Option(name: [.customLong("import"), .customShort("i")],
                 help: "Import from existing poietic designs. The current main composite version is used.")
         var importPaths: [String] = []
@@ -51,11 +36,13 @@ extension PoieticTool {
               help: "Set newly created composite as main")
         var setMain: Bool = true
 
-        typealias Payload = Output.NewDesignResult
+        typealias Value = URL
+        typealias MachineContent = Output.Artefact
         
-        mutating func perform() throws -> Output.Result<Payload> {
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
             let design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
             let session = try DesignSession(location: globalOptions.designLocation, design: design)
+            context.adopt(session: session)
 
             let manager = FileManager()
             let path = session.url.path()
@@ -96,19 +83,27 @@ extension PoieticTool {
             }
             try session.persist()
 
+            return Outcome(value: session.url)
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return Output.Artefact(identifier: "design",
+                                   format: "poietic",
+                                   url: outcome.value.absoluteString)
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            let url = outcome.value
             let location: String
-            if session.url.scheme == nil || session.url.scheme == "file" {
-                location = session.url.path
+            if url.scheme == nil || url.scheme == "file" {
+                location = url.path
             }
             else {
-                location = session.url.absoluteString
+                location = url.absoluteString
             }
-            
-            return Output.Result(
-                kind:.editResult,
-                content: Output.NewDesignResult(message: "Design created", location: location)
-            )
+            return "Design created: \(location)"
         }
     }
 }
-
