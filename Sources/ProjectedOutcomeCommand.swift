@@ -58,10 +58,10 @@ protocol ProjectedOutcomeCommand: ParsableCommand {
     mutating func perform(context: ExecutionContext) throws -> Outcome<Value>
 
     func machineContent(for outcome: Outcome<Value>,
-                        in context: ExecutionContext) throws -> MachineContent
+                        in context: ExecutionContext) -> MachineContent
 
     func humanReport(for outcome: Outcome<Value>,
-                     in context: ExecutionContext) throws -> TextOutline
+                     in context: ExecutionContext) -> TextOutline
 }
 
 extension ProjectedOutcomeCommand {
@@ -81,7 +81,7 @@ extension ProjectedOutcomeCommand {
 
         switch context.consumer {
         case .machine:
-            let content = try machineContent(for: outcome, in: context)
+            let content = machineContent(for: outcome, in: context)
             let response = Output.Result(
                 status: outcome.status,
                 content: Output.Content(kind: content.kind, data: content),
@@ -93,9 +93,9 @@ extension ProjectedOutcomeCommand {
             print(String(decoding: data, as: UTF8.self))
 
         case .human:
-            let report = try humanReport(for: outcome, in: context)
-            // TODO: Use some HumanPresenter.present(report)
-            try self.presentReport(report, issues: outcome.issues)
+            let report = humanReport(for: outcome, in: context)
+            let presenter = HumanOutput(verbose: context.outputOptions.verbose)
+            presenter.present(report: report, issues: outcome.issues)
         }
         
         if outcome.status == .error {
@@ -152,11 +152,10 @@ extension ProjectedOutcomeCommand {
             encoder.outputFormatting = [.sortedKeys, .withoutEscapingSlashes]
             let data = try encoder.encode(failure)
             print(String(decoding: data, as: UTF8.self))
+            
         case .human:
-            let formatter = TextIssueFormatter(verbose: outputOptions.verbose, title: "Issues")
-            if !failure.issues.isEmpty {
-                errorPrint(formatter.render(failure.issues))
-            }
+            let presenter = HumanOutput(verbose: outputOptions.verbose)
+            presenter.present(error: failure.error, issues: failure.issues)
         }
         
         throw ExitCode.failure
@@ -168,4 +167,45 @@ extension ProjectedOutcomeCommand {
         
     }
 
+}
+
+// TODO: Move to separate file once happy.
+/// Human-side rendering for ProjectedOutcomeCommand.
+///
+/// Reports go to stdout; issues and errors go to stderr.
+struct HumanOutput {
+    let verbose: Bool
+
+    func present(report: TextOutline, issues: [Output.Issue]) {
+        print(report.toText())
+        presentIssues(issues)
+    }
+
+    func present(error: Output.Error?, issues: [Output.Issue]) {
+        if let error {
+            presentError(error)
+            if !issues.isEmpty {
+                errorPrint("")
+            }
+        }
+        presentIssues(issues)
+    }
+
+    private func presentError(_ error: Output.Error) {
+        if verbose {
+            errorPrint("Error[\(error.code)]: \(error.message)")
+            for hint in error.hints {
+                errorPrint("    hint: \(hint)")
+            }
+        }
+        else {
+            errorPrint("Error: \(error.message)")
+        }
+    }
+
+    private func presentIssues(_ issues: [Output.Issue],
+                               title: String = "Design issues") {
+        guard !issues.isEmpty else { return }
+        errorPrint(TextIssueFormatter(verbose: verbose, title: title).render(issues))
+    }
 }

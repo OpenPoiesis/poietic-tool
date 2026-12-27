@@ -64,7 +64,7 @@ extension PoieticTool {
         }
         
         func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) throws -> MachineContent
+                            in context: ExecutionContext) -> MachineContent
         {
             let attributes = attributeSnapshots(outcome.value).filter { $0.value != nil }
             return MachineContent(
@@ -77,7 +77,7 @@ extension PoieticTool {
         }
         
         func humanReport(for outcome: Outcome<Value>,
-                         in context: ExecutionContext) throws -> TextOutline
+                         in context: ExecutionContext) -> TextOutline
         {
             return makeObjectOutline(outcome.value, verbose: context.outputOptions.verbose)
         }
