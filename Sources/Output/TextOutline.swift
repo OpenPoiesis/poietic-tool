@@ -5,7 +5,6 @@
 //  Created by Stefan Urbanek on 23/12/2026.
 //
 
-
 struct TextOutline: Encodable {
     struct Section: Encodable {
         let title: String
@@ -17,19 +16,16 @@ struct TextOutline: Encodable {
     }
     let sections: [Section]
 
-    // MARK: - Basic Text Formatting
+    /// Pad item titles within each section rather than across the whole
+    /// outline. Useful when sections have very different title lengths.
+    let perSectionWidth: Bool
 
-    func toText() -> String {
-        var text: String = ""
-        let width = self.maxItemTitleWidth()
-        for section in self.sections {
-            text += "\n" + section.title + "\n\n"
-            for item in section.items {
-                text += item.title.padded(toWidth: width) + ": " + item.value + "\n"
-            }
-        }
-        return text
+    init(sections: [Section], perSectionWidth: Bool = false) {
+        self.sections = sections
+        self.perSectionWidth = perSectionWidth
     }
+
+    // MARK: - Basic Text Formatting
 
     func maxItemTitleWidth() -> Int {
         var width = 0

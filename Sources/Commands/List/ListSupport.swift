@@ -23,9 +23,10 @@ struct ListObjectOptions: ParsableArguments {
     var typeName: String?
 }
 
-func resolveListedObjects(in composite: CompositeVersion,
-                          typeName: String?,
-                          metamodel: Metamodel) throws -> [ObjectVersion]
+/// Return the objects of a composite version, optionally restricted to one type.
+func filteredObjects(in composite: CompositeVersion,
+                     typeName: String?,
+                     metamodel: Metamodel) throws -> [ObjectVersion]
 {
     guard let typeName else {
         return composite.objects
@@ -34,6 +35,22 @@ func resolveListedObjects(in composite: CompositeVersion,
         throw ToolError.unknownObjectType(typeName)
     }
     return composite.filter(type: type)
+}
+
+/// Order entries for human-facing listings: localised, case-insensitive name,
+/// then identifier as a tie-breaker.
+func sortedByNameThenID<T>(_ items: [T],
+                           name: (T) -> String?,
+                           id: (T) -> String) -> [T]
+{
+    items.sorted { lhs, rhs in
+        let leftName = (name(lhs) ?? "").localizedLowercase
+        let rightName = (name(rhs) ?? "").localizedLowercase
+        if leftName != rightName {
+            return leftName.lexicographicallyPrecedes(rightName)
+        }
+        return id(lhs).localizedStandardCompare(id(rhs)) == .orderedAscending
+    }
 }
 
 func listObjectLabel(_ reference: Output.ObjectReference) -> String {

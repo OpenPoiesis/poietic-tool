@@ -11,7 +11,7 @@ import PoieticFlows
 
 
 extension PoieticTool {
-    struct Features: StructuredOutputCommand {
+    struct Features: ProjectedOutcomeCommand {
         static let configuration
         = CommandConfiguration(
             commandName: "features",
@@ -19,11 +19,13 @@ extension PoieticTool {
         )
 
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            outputOptions.jsonResponse ? .json : .text
-        }
 
-        struct Payload: Encodable, OutputTextPresentable {
+        // DECISION: the feature catalogue is static data; there is no separate
+        // in-memory outcome value, so the value and machine content are the
+        // same type. Revisit if an outcome needs richer context.
+        struct FeatureCatalog: OutputContent {
+            var kind: Output.ContentKind { .features }
+
             struct Operator: Encodable {
                 let symbol: String
                 let description: String
@@ -45,39 +47,13 @@ extension PoieticTool {
             let operators: [Operator]
             let functions: [Function]
             let variables: [Variable]
-
-            var outputText: String {
-                var lines: [String] = []
-
-                lines.append("OPERATORS (highest precedence first)")
-                for `operator` in operators {
-                    lines.append("  \(`operator`.symbol)   \(`operator`.description)")
-                }
-
-                lines.append("")
-                lines.append("BUILT-IN FUNCTIONS")
-                let functionItems: [(String?, String?)] = functions.map {
-                    ("\($0.name)(\($0.arguments))", $0.description)
-                }
-                for item in formatLabelledList(functionItems, separator: "  ") {
-                    lines.append("  " + item)
-                }
-
-                lines.append("")
-                lines.append("BUILT-IN VARIABLES")
-                let variableItems: [(String?, String?)] = variables.map {
-                    ($0.name, $0.description)
-                }
-                for item in formatLabelledList(variableItems, separator: "  ") {
-                    lines.append("  " + item)
-                }
-
-                return lines.joined(separator: "\n")
-            }
         }
 
-        mutating func perform() throws -> Output.Result<Payload> {
-            let operators: [Payload.Operator] = [
+        typealias Value = FeatureCatalog
+        typealias MachineContent = FeatureCatalog
+
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let operators: [FeatureCatalog.Operator] = [
                 .init(symbol: "-", description: "(unary) negation"),
                 .init(symbol: "^", description: "Power"),
                 .init(symbol: "*", description: "Multiplication"),
@@ -93,10 +69,10 @@ extension PoieticTool {
                 .init(symbol: "!=", description: "Not equal"),
             ]
 
-            let functions: [Payload.Function] = BuiltinFunction.allCases
+            let functions: [FeatureCatalog.Function] = BuiltinFunction.allCases
                 .sorted { $0.name < $1.name }
                 .map { function in
-                    Payload.Function(
+                    FeatureCatalog.Function(
                         name: function.name,
                         arguments: function.signature.argumentString,
                         returns: function.signature.returnType.description,
@@ -104,18 +80,52 @@ extension PoieticTool {
                     )
                 }
 
-            let variables: [Payload.Variable] = BuiltinVariable.allCases.map { variable in
-                Payload.Variable(
+            let variables: [FeatureCatalog.Variable] = BuiltinVariable.allCases.map { variable in
+                FeatureCatalog.Variable(
                     name: variable.info.name,
                     type: variable.valueType.description,
                     description: variable.info.abstract
                 )
             }
 
-            return Output.Result(kind: .features,
-                                 content: Payload(operators: operators,
-                                                  functions: functions,
-                                                  variables: variables))
+            return Outcome(value: FeatureCatalog(operators: operators,
+                                                 functions: functions,
+                                                 variables: variables))
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return outcome.value
+        }
+
+        // DECISION: feature report uses TextOutline. The old bespoke layout
+        // changes: dependencies descriptions are rendered as empty values when
+        // absent, and TextOutline pads item titles across all sections.
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            let value = outcome.value
+
+            let operatorItems = value.operators.map {
+                TextOutline.Item(title: $0.symbol, value: $0.description)
+            }
+            let functionItems = value.functions.map {
+                TextOutline.Item(title: "\($0.name)(\($0.arguments))",
+                                 value: $0.description)
+            }
+            let variableItems = value.variables.map {
+                TextOutline.Item(title: $0.name, value: $0.description ?? "")
+            }
+
+            // Per-section width keeps operator symbols from being padded to the
+            // length of the longest function signature.
+            return TextOutline(sections: [
+                TextOutline.Section(title: "OPERATORS (highest precedence first)",
+                                    items: operatorItems),
+                TextOutline.Section(title: "BUILT-IN FUNCTIONS",
+                                    items: functionItems),
+                TextOutline.Section(title: "BUILT-IN VARIABLES",
+                                    items: variableItems),
+            ], perSectionWidth: true)
         }
     }
 }

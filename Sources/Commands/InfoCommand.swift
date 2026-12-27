@@ -10,33 +10,31 @@ import PoieticCore
 
 
 extension PoieticTool {
-    struct Info: StructuredOutputCommand {
+    struct Info: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(abstract: "Get information about the design")
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode { return outputOptions.jsonResponse ? .json : .text }
 
         @Option(name: [.customLong("composite")], help: "Composite or composite version ID. Default: current main composite version.")
         var compositeReference: String?
 
-        struct Payload: Encodable, OutputTextPresentable {
+        typealias Value = [String: DesignMetricValue]
+
+        struct MachineContent: OutputContent {
+            var kind: Output.ContentKind { .designInfo }
+
             let values: [String: DesignMetricValue]
 
             func encode(to encoder: any Encoder) throws {
                 var container = encoder.singleValueContainer()
                 try container.encode(values)
             }
-
-            var outputText: String {
-                let outline = DesignMetric.makeOutline(metrics: DesignMetrics, values: values)
-                return outline.toText()
-            }
         }
 
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let composite: CompositeVersion?
             if session.design.isEmpty {
                 composite = nil
@@ -51,19 +49,29 @@ extension PoieticTool {
                 composite = nil
             }
 
-            let context = DesignMetricContext(design: session.design,
-                                              world: session.world,
-                                              composite: composite,
-                                              location: session.locationString)
+            let metricContext = DesignMetricContext(design: session.design,
+                                                    world: session.world,
+                                                    composite: composite,
+                                                    location: session.locationString)
             var values: [String: DesignMetricValue] = [:]
             for metric in DesignMetrics {
-                if let value = metric.compute(context) {
+                if let value = metric.compute(metricContext) {
                     values[metric.key] = value
                 }
             }
 
-            return Output.Result(kind: .designInfo, content: Payload(values: values))
+            return Outcome(value: values)
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return MachineContent(values: outcome.value)
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            return DesignMetric.makeOutline(metrics: DesignMetrics,
+                                            values: outcome.value)
         }
     }
 }
-

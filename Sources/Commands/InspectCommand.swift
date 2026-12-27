@@ -77,7 +77,7 @@ extension PoieticTool {
         }
         
         func humanReport(for outcome: Outcome<Value>,
-                         in context: ExecutionContext) -> TextOutline
+                         in context: ExecutionContext) -> any HumanReport
         {
             return makeObjectOutline(outcome.value, verbose: context.outputOptions.verbose)
         }

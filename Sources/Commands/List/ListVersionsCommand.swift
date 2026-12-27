@@ -7,7 +7,7 @@
 import PoieticCore
 
 extension PoieticTool {
-    struct ListVersions: StructuredOutputCommand {
+    struct ListVersions: ProjectedOutcomeCommand {
         static let configuration = CommandConfiguration(
             commandName: "versions",
             abstract: "List composite version IDs"
@@ -15,26 +15,27 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            outputOptions.jsonResponse ? .json : .text
-        }
 
-        struct Payload: Encodable, OutputTextPresentable {
-            let versions: [String]
+        typealias Value = [CompositeVersionID]
+        typealias MachineContent = Output.IDList
 
-            var outputText: String {
-                versions.joined(separator: "\n")
-            }
-        }
-
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let ids = session.design.compositeVersions
                 .map { $0.id }
                 .sorted { $0.rawValue < $1.rawValue }
-                .map { $0.stringValue }
 
-            return Output.Result(kind: .designInfo, content: Payload(versions: ids))
+            return Outcome(value: ids)
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return Output.IDList(ids: outcome.value.map { $0.stringValue })
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            return FormattedList(ids: outcome.value)
         }
     }
 }

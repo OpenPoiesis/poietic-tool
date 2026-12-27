@@ -7,7 +7,7 @@
 import PoieticCore
 
 extension PoieticTool {
-    struct ListObjects: StructuredOutputCommand {
+    struct ListObjects: ProjectedOutcomeCommand {
         static let configuration = CommandConfiguration(
             commandName: "objects",
             abstract: "List objects in a composite version"
@@ -15,93 +15,121 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            outputOptions.jsonResponse ? .json : .text
-        }
         @OptionGroup var options: ListObjectOptions
 
-        struct Payload: Encodable, OutputTextPresentable {
+        struct ListedObjects {
+            let unstructured: [ObjectVersion]
+            let nodes: [ObjectVersion]
+            let edges: [ObjectVersion]
+        }
+        typealias Value = ListedObjects
+
+        struct MachineContent: OutputContent {
             struct Edge: Encodable {
                 let object: Output.ObjectReference
                 let origin: String
                 let target: String
             }
 
+            var kind: Output.ContentKind { .objectsByTopology }
+
             let unstructured: [Output.ObjectReference]
             let nodes: [Output.ObjectReference]
             let edges: [Edge]
-
-            var outputText: String {
-                var lines: [String] = []
-
-                if !unstructured.isEmpty {
-                    lines.append("UNSTRUCTURED OBJECTS")
-                    for object in unstructured {
-                        lines.append("  " + objectLine(object))
-                    }
-                }
-                if !nodes.isEmpty {
-                    lines.append("NODES")
-                    for object in nodes {
-                        lines.append("  " + objectLine(object))
-                    }
-                }
-                if !edges.isEmpty {
-                    lines.append("EDGES")
-                    for edge in edges {
-                        let name = edge.object.name ?? "(unnamed)"
-                        let type = edge.object.type ?? "object"
-                        lines.append("  \(edge.object.id) \(edge.origin)-->\(edge.target) \(type) \(name)")
-                    }
-                }
-
-                return lines.joined(separator: "\n")
-            }
-
-            private func objectLine(_ object: Output.ObjectReference) -> String {
-                let name = object.name ?? "(unnamed)"
-                let type = object.type ?? "object"
-                return "\(object.id) \(type) \(name)"
-            }
         }
 
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let composite = try session.setVersion(options.compositeRef)
-            let objects = try resolveListedObjects(
+            let objects = try filteredObjects(
                 in: composite,
                 typeName: options.typeName,
                 metamodel: session.design.metamodel
             )
 
-            let sortedObjects = objects.sorted {
-                $0.objectID.rawValue < $1.objectID.rawValue
-            }
+            var unstructured: [ObjectVersion] = []
+            var nodes: [ObjectVersion] = []
+            var edges: [ObjectVersion] = []
 
-            var unstructured: [Output.ObjectReference] = []
-            var nodes: [Output.ObjectReference] = []
-            var edges: [Payload.Edge] = []
-
-            for object in sortedObjects {
-                let reference = Output.ObjectReference(object)
+            for object in objects.sorted(by: { $0.objectID.rawValue < $1.objectID.rawValue }) {
                 switch object.topology {
                 case .unstructured:
-                    unstructured.append(reference)
+                    unstructured.append(object)
                 case .node:
-                    nodes.append(reference)
-                case .edge(let origin, let target):
-                    edges.append(Payload.Edge(
-                        object: reference,
-                        origin: origin.stringValue,
-                        target: target.stringValue
-                    ))
+                    nodes.append(object)
+                case .edge:
+                    edges.append(object)
                 }
             }
 
-            return Output.Result(
-                kind: .objects,
-                content: Payload(unstructured: unstructured, nodes: nodes, edges: edges)
-            )
+            return Outcome(value: ListedObjects(unstructured: unstructured,
+                                                nodes: nodes,
+                                                edges: edges))
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            let value = outcome.value
+            let unstructured = value.unstructured.map { Output.ObjectReference($0) }
+            let nodes = value.nodes.map { Output.ObjectReference($0) }
+            let edges: [MachineContent.Edge] = value.edges.compactMap { object in
+                guard case .edge(let origin, let target) = object.topology else {
+                    return nil
+                }
+                return MachineContent.Edge(
+                    object: Output.ObjectReference(object),
+                    origin: origin.stringValue,
+                    target: target.stringValue
+                )
+            }
+            return MachineContent(unstructured: unstructured,
+                                  nodes: nodes,
+                                  edges: edges)
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            let value = outcome.value
+            var sections: [TextOutline.Section] = []
+
+            if !value.unstructured.isEmpty {
+                sections.append(TextOutline.Section(
+                    title: "UNSTRUCTURED OBJECTS",
+                    items: value.unstructured.map(objectItem)
+                ))
+            }
+            if !value.nodes.isEmpty {
+                sections.append(TextOutline.Section(
+                    title: "NODES",
+                    items: value.nodes.map(objectItem)
+                ))
+            }
+            if !value.edges.isEmpty {
+                sections.append(TextOutline.Section(
+                    title: "EDGES",
+                    items: value.edges.map(edgeItem)
+                ))
+            }
+            return TextOutline(sections: sections)
+        }
+
+        private func objectItem(_ object: ObjectVersion) -> TextOutline.Item {
+            let name = object.name ?? "(unnamed)"
+            return TextOutline.Item(title: object.objectID.stringValue,
+                                    value: "\(object.type.name) \(name)")
+        }
+
+        private func edgeItem(_ object: ObjectVersion) -> TextOutline.Item {
+            let name = object.name ?? "(unnamed)"
+            let topology: String
+            if case .edge(let origin, let target) = object.topology {
+                topology = "\(origin)-->\(target)"
+            }
+            else {
+                topology = "?"
+            }
+            return TextOutline.Item(title: object.objectID.stringValue,
+                                    value: "\(topology) \(object.type.name) \(name)")
         }
     }
 }

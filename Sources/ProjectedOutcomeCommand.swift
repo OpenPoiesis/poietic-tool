@@ -60,8 +60,11 @@ protocol ProjectedOutcomeCommand: ParsableCommand {
     func machineContent(for outcome: Outcome<Value>,
                         in context: ExecutionContext) -> MachineContent
 
+    // DECISION: one required human projection returning a renderable report.
+    // Custom/streaming output is a HumanReport recipe (CustomReport), not a
+    // second protocol method.
     func humanReport(for outcome: Outcome<Value>,
-                     in context: ExecutionContext) -> TextOutline
+                     in context: ExecutionContext) -> any HumanReport
 }
 
 extension ProjectedOutcomeCommand {
@@ -94,8 +97,9 @@ extension ProjectedOutcomeCommand {
 
         case .human:
             let report = humanReport(for: outcome, in: context)
-            let presenter = HumanOutput(verbose: context.outputOptions.verbose)
-            presenter.present(report: report, issues: outcome.issues)
+            let output = HumanOutput(verbose: context.outputOptions.verbose)
+            report.present(to: output)
+            output.present(issues: outcome.issues)
         }
         
         if outcome.status == .error {
@@ -161,24 +165,23 @@ extension ProjectedOutcomeCommand {
         throw ExitCode.failure
     }
     
-    func presentReport(_ report: TextOutline,  issues: [Output.Issue]) throws {
-        // TODO: Present error and issues...
-        print(report.toText())
-        
-    }
-
 }
 
 // TODO: Move to separate file once happy.
 /// Human-side rendering for ProjectedOutcomeCommand.
 ///
 /// Reports go to stdout; issues and errors go to stderr.
-struct HumanOutput {
+struct HumanOutput: HumanReportOutput {
     let verbose: Bool
 
-    func present(report: TextOutline, issues: [Output.Issue]) {
-        print(report.toText())
-        presentIssues(issues)
+    func printLine(_ line: String) {
+        print(line)
+    }
+
+    func present(issues: [Output.Issue],
+                 title: String = "Design issues") {
+        guard !issues.isEmpty else { return }
+        errorPrint(TextIssueFormatter(verbose: verbose, title: title).render(issues))
     }
 
     func present(error: Output.Error?, issues: [Output.Issue]) {
@@ -188,7 +191,7 @@ struct HumanOutput {
                 errorPrint("")
             }
         }
-        presentIssues(issues)
+        present(issues: issues)
     }
 
     private func presentError(_ error: Output.Error) {
@@ -201,11 +204,5 @@ struct HumanOutput {
         else {
             errorPrint("Error: \(error.message)")
         }
-    }
-
-    private func presentIssues(_ issues: [Output.Issue],
-                               title: String = "Design issues") {
-        guard !issues.isEmpty else { return }
-        errorPrint(TextIssueFormatter(verbose: verbose, title: title).render(issues))
     }
 }

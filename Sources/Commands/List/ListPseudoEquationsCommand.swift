@@ -84,14 +84,11 @@ extension PoieticTool {
                 ))
             }
 
-            equations.sort { lhs, rhs in
-                let leftName = (lhs.stock.name ?? "").localizedLowercase
-                let rightName = (rhs.stock.name ?? "").localizedLowercase
-                if leftName != rightName {
-                    return leftName.lexicographicallyPrecedes(rightName)
-                }
-                return lhs.stock.id.localizedStandardCompare(rhs.stock.id) == .orderedAscending
-            }
+            equations = sortedByNameThenID(
+                equations,
+                name: { $0.stock.name },
+                id: { $0.stock.id }
+            )
 
             return Output.Result(kind: .pseudoEquations,
                                  content: Payload(equations: equations))

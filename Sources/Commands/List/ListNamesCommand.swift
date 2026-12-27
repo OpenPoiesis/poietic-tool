@@ -6,7 +6,7 @@
 @preconcurrency import ArgumentParser
 
 extension PoieticTool {
-    struct ListNames: StructuredOutputCommand {
+    struct ListNames: ProjectedOutcomeCommand {
         static let configuration = CommandConfiguration(
             commandName: "names",
             abstract: "List names of objects in a composite version"
@@ -14,23 +14,20 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            outputOptions.jsonResponse ? .json : .text
-        }
         @OptionGroup var options: ListObjectOptions
 
-        struct Payload: Encodable, OutputTextPresentable {
-            let names: [String]
+        typealias Value = [String]
 
-            var outputText: String {
-                names.joined(separator: "\n")
-            }
+        struct MachineContent: OutputContent {
+            var kind: Output.ContentKind { .objectNames }
+
+            let names: [String]
         }
 
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let composite = try session.setVersion(options.compositeRef)
-            let objects = try resolveListedObjects(
+            let objects = try filteredObjects(
                 in: composite,
                 typeName: options.typeName,
                 metamodel: session.design.metamodel
@@ -40,7 +37,17 @@ extension PoieticTool {
                 .compactMap { $0.name }
                 .sorted { $0.lexicographicallyPrecedes($1) }
 
-            return Output.Result(kind: .objectNames, content: Payload(names: names))
+            return Outcome(value: names)
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return MachineContent(names: outcome.value)
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            return FormattedList(outcome.value)
         }
     }
 }

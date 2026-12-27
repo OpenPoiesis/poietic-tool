@@ -4,9 +4,10 @@
 //
 
 @preconcurrency import ArgumentParser
+import PoieticCore
 
 extension PoieticTool {
-    struct ListRoots: StructuredOutputCommand {
+    struct ListRoots: ProjectedOutcomeCommand {
         static let configuration = CommandConfiguration(
             commandName: "roots",
             abstract: "List named root composites"
@@ -14,11 +15,17 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            outputOptions.jsonResponse ? .json : .text
-        }
 
-        struct Payload: Encodable, OutputTextPresentable {
+        // TODO: Unify RootEntry (ID) with MachineContent.Root (string)
+        struct RootEntry {
+            let name: String
+            let compositeID: CompositeID
+        }
+        typealias Value = [RootEntry]
+
+        struct MachineContent: OutputContent {
+            var kind: Output.ContentKind { .roots }
+
             struct Root: Encodable {
                 let name: String
                 let compositeID: String
@@ -30,23 +37,36 @@ extension PoieticTool {
             }
 
             let roots: [Root]
-
-            var outputText: String {
-                roots.map { "\($0.name): \($0.compositeID)" }
-                    .joined(separator: "\n")
-            }
         }
 
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let roots = session.design.roots
                 .map { name, composite in
-                    Payload.Root(name: name,
-                                 compositeID: composite.compositeID.stringValue)
+                    RootEntry(name: name,
+                              compositeID: composite.compositeID)
                 }
                 .sorted { $0.name.lexicographicallyPrecedes($1.name) }
 
-            return Output.Result(kind: .selection, content: Payload(roots: roots))
+            return Outcome(value: roots)
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            let roots = outcome.value.map {
+                MachineContent.Root(name: $0.name,
+                                     compositeID: $0.compositeID.stringValue)
+            }
+            return MachineContent(roots: roots)
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            // Plain lines, not an outline: this report is easy to pipe and the
+            // "Roots" heading would add nothing.
+            return FormattedList(collection: outcome.value) {
+                "\($0.name): \($0.compositeID.stringValue)"
+            }
         }
     }
 }

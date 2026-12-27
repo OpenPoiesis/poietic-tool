@@ -8,7 +8,7 @@ import Foundation
 import PoieticCore
 
 extension PoieticTool {
-    struct ListGraphicalFunctions: StructuredOutputCommand {
+    struct ListGraphicalFunctions: ProjectedOutcomeCommand {
         static let configuration = CommandConfiguration(
             commandName: "graphical-functions",
             abstract: "List graphical functions in a composite version"
@@ -16,12 +16,16 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            outputOptions.jsonResponse ? .json : .text
-        }
         @OptionGroup var options: ListObjectOptions
 
-        struct Payload: Encodable, OutputTextPresentable {
+        struct GraphicalFunctionEntry {
+            let object: ObjectVersion
+            // nil when stored value is not a valid point array
+            let points: [Point]?
+        }
+        typealias Value = [GraphicalFunctionEntry]
+
+        struct MachineContent: OutputContent {
             struct Point: Encodable {
                 let x: Double
                 let y: Double
@@ -32,57 +36,65 @@ extension PoieticTool {
                 let points: [Point]?
             }
 
-            let functions: [Function]
+            var kind: Output.ContentKind { .graphicalFunctions }
 
-            var outputText: String {
-                var lines: [String] = []
-                for function in functions {
-                    let name = function.object.name ?? "(unnamed)"
-                    lines.append("\(name):")
-                    if let points = function.points {
-                        for point in points {
-                            lines.append("    \(point.x), \(point.y)")
-                        }
-                    }
-                    else {
-                        lines.append("    (invalid point array representation)")
-                    }
-                }
-                return lines.joined(separator: "\n")
-            }
+            let functions: [Function]
         }
 
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let composite = try session.setVersion(options.compositeRef)
-            let objects = try resolveListedObjects(
+            let objects = try filteredObjects(
                 in: composite,
                 typeName: options.typeName,
                 metamodel: session.design.metamodel
             )
 
-            var functions: [Payload.Function] = []
+            var functions: [GraphicalFunctionEntry] = []
             for object in objects {
                 guard let rawPoints = object["graphical_function_points"] else { continue }
                 let points = try? rawPoints.pointArray()
-                let listedPoints = points?.map { Payload.Point(x: $0.x, y: $0.y) }
-                functions.append(Payload.Function(
-                    object: Output.ObjectReference(object),
-                    points: listedPoints
-                ))
+                functions.append(GraphicalFunctionEntry(object: object, points: points))
             }
 
-            functions.sort { lhs, rhs in
-                let leftName = (lhs.object.name ?? "").localizedLowercase
-                let rightName = (rhs.object.name ?? "").localizedLowercase
-                if leftName != rightName {
-                    return leftName.lexicographicallyPrecedes(rightName)
+            functions = sortedByNameThenID(
+                functions,
+                name: { $0.object.name },
+                id: { $0.object.objectID.stringValue }
+            )
+
+            return Outcome(value: functions)
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            let functions = outcome.value.map { entry in
+                MachineContent.Function(
+                    object: Output.ObjectReference(entry.object),
+                    points: entry.points?.map { MachineContent.Point(x: $0.x, y: $0.y) }
+                )
+            }
+            return MachineContent(functions: functions)
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            let functions = outcome.value
+
+            return CustomReport { output in
+                for entry in functions {
+                    let name = entry.object.name ?? "(unnamed)"
+                    output.printLine("\(name)")
+                    if let points = entry.points {
+                        for point in points {
+                            output.printLine("    \(point.x) \(point.y)")
+                        }
+                    }
+                    else {
+                        output.printLine("    (invalid point array representation)")
+                    }
                 }
-                return lhs.object.id.localizedStandardCompare(rhs.object.id) == .orderedAscending
             }
-
-            return Output.Result(kind: .graphicalFunctions,
-                                 content: Payload(functions: functions))
         }
     }
 }

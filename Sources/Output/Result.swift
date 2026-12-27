@@ -31,13 +31,9 @@ extension Output {
     /// more than one command. The vocabulary is kept small and grows only when
     /// a payload is actually needed.
     public enum ContentKind: String, Encodable, Sendable {
-        case designInfo = "design_info"
         case selection
         case object
         case objects
-        case objectNames = "object_names"
-        case formulas
-        case graphicalFunctions = "graphical_functions"
         case pseudoEquations = "pseudo_equations"
         case metamodel
         case objectType = "object_type"
@@ -45,9 +41,23 @@ extension Output {
         case design
         case validation
         case editResult = "edit_result"
-        case history
         case simulation
         case diagram
+        
+        // TODO: Revisited, new or confirmed content kinds
+        // Generic
+        case idList = "id_list" // TODO: or just `ids`?
+
+        // Specific - Design
+        case designInfo = "design_info"
+        case roots
+        case history
+
+        // Specific – Entities/Content
+        case objectNames = "object_names"
+        case objectsByTopology = "objects_by_topology"
+        case formulas
+        case graphicalFunctions = "graphical_functions"
     }
 
     /// A payload with its machine-readable kind.
