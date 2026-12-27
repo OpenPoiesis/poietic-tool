@@ -65,6 +65,15 @@ protocol ProjectedOutcomeCommand: ParsableCommand {
     // second protocol method.
     func humanReport(for outcome: Outcome<Value>,
                      in context: ExecutionContext) -> any HumanReport
+
+    // TODO: This is a presentation hint for now; it can move when issue/error projection gets a proper human report type.
+    /// Heading used when human presentation lists outcome issues.
+    ///
+    var humanIssueTitle: String { get }
+}
+
+extension ProjectedOutcomeCommand {
+    var humanIssueTitle: String { "Design issues" }
 }
 
 extension ProjectedOutcomeCommand {
@@ -99,7 +108,7 @@ extension ProjectedOutcomeCommand {
             let report = humanReport(for: outcome, in: context)
             let output = HumanOutput(verbose: context.outputOptions.verbose)
             report.present(to: output)
-            output.present(issues: outcome.issues)
+            output.present(issues: outcome.issues, title: humanIssueTitle)
         }
         
         if outcome.status == .error {
@@ -175,7 +184,11 @@ struct HumanOutput: HumanReportOutput {
     let verbose: Bool
 
     func printLine(_ line: String) {
-        print(line)
+        // Write directly so report lines stay ordered before issue output on
+        // stderr when both streams are combined or piped.
+        if let data = (line + "\n").data(using: .utf8) {
+            FileHandle.standardOutput.write(data)
+        }
     }
 
     func present(issues: [Output.Issue],

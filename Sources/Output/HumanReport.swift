@@ -60,6 +60,12 @@ struct FormattedList<T>: HumanReport {
     }
 }
 
+extension String: HumanReport {
+    func present(to output: any HumanReportOutput) {
+        output.printLine(self)
+    }
+}
+
 extension FormattedList where T == PersistentID {
     init(ids collection: any Collection<Item>) {
         self.format = { $0.stringValue }

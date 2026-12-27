@@ -2,15 +2,15 @@
 //  ListPseudoEquationsCommand.swift
 //  poietic
 //
+//
 
 @preconcurrency import ArgumentParser
-import Foundation
 import PoieticCore
 import PoieticFlows
 
 extension PoieticTool {
     // TODO: Candidate for moving to a future `plan` command family.
-    struct ListPseudoEquations: StructuredOutputCommand {
+    struct ListPseudoEquations: ProjectedOutcomeCommand {
         static let configuration = CommandConfiguration(
             commandName: "pseudo-equations",
             abstract: "List stock pseudo-equations derived from the simulation plan"
@@ -18,42 +18,29 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            outputOptions.jsonResponse ? .json : .text
-        }
         @OptionGroup var options: ListCompositeOptions
 
-        struct Payload: Encodable, OutputTextPresentable {
+        struct PseudoEquation {
+            let stock: ObjectVersion
+            let inflows: [ObjectVersion]
+            let outflows: [ObjectVersion]
+        }
+        typealias Value = [PseudoEquation]
+
+        struct MachineContent: OutputContent {
             struct Equation: Encodable {
                 let stock: Output.ObjectReference
                 let inflows: [Output.ObjectReference]
                 let outflows: [Output.ObjectReference]
             }
 
+            var kind: Output.ContentKind { .pseudoEquations }
+
             let equations: [Equation]
-
-            var outputText: String {
-                equations.map { equation in
-                    var rhs = equation.inflows
-                        .map(listObjectLabel)
-                        .joined(separator: " + ")
-
-                    if !equation.outflows.isEmpty {
-                        if !rhs.isEmpty {
-                            rhs += " - "
-                        }
-                        rhs += equation.outflows
-                            .map(listObjectLabel)
-                            .joined(separator: " - ")
-                    }
-
-                    return "Δ \(listObjectLabel(equation.stock)) = \(rhs)"
-                }.joined(separator: "\n")
-            }
         }
 
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             try session.setVersion(options.compositeRef)
             let world = session.world
 
@@ -68,30 +55,58 @@ extension PoieticTool {
                 throw ToolError.domainIssues(Output.Issue.makeIssues(from: world))
             }
 
-            var equations: [Payload.Equation] = []
+            var equations: [PseudoEquation] = []
             for (entity, stock) in world.query(Stock.self) {
                 guard let stockObject = entity.designObject else { continue }
                 let inflows = stock.inflowRates
-                    .compactMap { world.entity($0) }
-                    .compactMap { Output.ObjectReference($0) }
+                    .compactMap { world.entity($0)?.designObject }
                 let outflows = stock.outflowRates
-                    .compactMap { world.entity($0) }
-                    .compactMap { Output.ObjectReference($0) }
-                equations.append(Payload.Equation(
-                    stock: Output.ObjectReference(stockObject),
-                    inflows: inflows,
-                    outflows: outflows
-                ))
+                    .compactMap { world.entity($0)?.designObject }
+                equations.append(PseudoEquation(stock: stockObject,
+                                                inflows: inflows,
+                                                outflows: outflows))
             }
 
             equations = sortedByNameThenID(
                 equations,
                 name: { $0.stock.name },
-                id: { $0.stock.id }
+                id: { $0.stock.objectID.stringValue }
             )
 
-            return Output.Result(kind: .pseudoEquations,
-                                 content: Payload(equations: equations))
+            return Outcome(value: equations)
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            let equations = outcome.value.map { equation in
+                MachineContent.Equation(
+                    stock: Output.ObjectReference(equation.stock),
+                    inflows: equation.inflows.map { Output.ObjectReference($0) },
+                    outflows: equation.outflows.map { Output.ObjectReference($0) }
+                )
+            }
+            return MachineContent(equations: equations)
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            return FormattedList(collection: outcome.value) { equation in
+                var rhs = equation.inflows
+                    .map { $0.name ?? "(unnamed)" }
+                    .joined(separator: " + ")
+
+                if !equation.outflows.isEmpty {
+                    if !rhs.isEmpty {
+                        rhs += " - "
+                    }
+                    rhs += equation.outflows
+                        .map { $0.name ?? "(unnamed)" }
+                        .joined(separator: " - ")
+                }
+
+                let stock = equation.stock.name ?? "(unnamed)"
+                return "Δ \(stock) = \(rhs)"
+            }
         }
     }
 }

@@ -10,22 +10,27 @@ import PoieticCore
 import PoieticFlows
 
 extension PoieticTool {
-    struct Validate: StructuredOutputCommand {
+    struct Validate: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(abstract: "Validate design or a single composite version")
         @OptionGroup var options: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode { return outputOptions.jsonResponse ? .json : .text }
 
         @Option(name: [.customLong("composite")], help: "Composite or composite version ID to validate. Default: current main composite version.")
         var compositeReference: String?
 
-        struct Payload: Encodable, OutputValidationPresentable {
+        typealias Value = Bool
+
+        struct MachineContent: OutputContent {
+            var kind: Output.ContentKind { .validation }
+
             let valid: Bool
         }
 
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: options.designLocation)
+        var humanIssueTitle: String { "Validation issues" }
+
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: options.designLocation)
             try session.setVersion(compositeReference)
             let world = session.world
 
@@ -35,11 +40,20 @@ extension PoieticTool {
             let valid = plan != nil
             let issues = Output.Issue.makeIssues(from: world)
 
-            return Output.Result(
-                status: valid ? .ok : .error,
-                content: Output.Content(kind: .validation, data: Payload(valid: valid)),
-                issues: issues
-            )
+            return Outcome(value: valid,
+                           status: valid ? .ok : .error,
+                           issues: issues)
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return MachineContent(valid: outcome.value)
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            let isValid = outcome.value
+            return "Composite version is " + (isValid ? "valid." : "not valid.")
         }
     }
 }

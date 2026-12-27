@@ -13,11 +13,6 @@ protocol OutputTextPresentable {
 }
 
 @available(*, deprecated, message: "Not used in ProjectedOutcomeCommand")
-protocol OutputValidationPresentable {
-    var valid: Bool { get }
-}
-
-@available(*, deprecated, message: "Not used in ProjectedOutcomeCommand")
 struct TextPresenter: OutputPresenter {
     let verbose: Bool
 
@@ -33,13 +28,6 @@ struct TextPresenter: OutputPresenter {
             }
         }
 
-        if let content = result.content,
-           content.kind == .validation,
-           let validation = content.data as? OutputValidationPresentable {
-            presentValidation(valid: validation.valid, issues: result.issues)
-            return
-        }
-
         if let content = result.content {
             if let payload = content.data as? OutputTextPresentable {
                 print(payload.outputText)
@@ -52,20 +40,6 @@ struct TextPresenter: OutputPresenter {
 
         if !result.issues.isEmpty {
             presentIssues(result.issues)
-        }
-    }
-
-    private func presentValidation(valid: Bool, issues: [Output.Issue]) {
-        if valid {
-            errorPrint("Composite version is valid.")
-        }
-        else {
-            errorPrint("Composite version is not valid.")
-        }
-
-        if !issues.isEmpty {
-            errorPrint("")
-            presentIssues(issues, title: "Validation issues")
         }
     }
 
