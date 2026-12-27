@@ -11,12 +11,14 @@
 enum OutputMode {
     case json
     case text
-    // We might later distinguish: plain text, markdown or rich terminal text
 }
 
+// TODO: Remove
 protocol StructuredOutputCommand: ParsableCommand {
     associatedtype Payload: Encodable
+
     var outputOptions: OutputOptions { get }
+    // TODO: rename: projectionType (?)
     var outputMode: OutputMode { get }
     mutating func perform() throws -> Output.Result<Payload>
 }

@@ -290,6 +290,10 @@ Options:
   from. Default: current main composite version.
 - `--verbose`: Show more detailed object information.
 
+With `--json`, `inspect` returns a typed object result with the stored attributes,
+a nested topology object and variant-encoded attribute values. See
+[Structured Output](StructuredOutput.md).
+
 The text output is grouped into an object section and an attributes section.
 Stored attribute values and details of the object type are shown.
 

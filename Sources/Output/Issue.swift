@@ -9,6 +9,48 @@
 import PoieticCore
 
 extension Output {
+    struct Topology: Encodable {
+        let type: String
+        let origin: String?
+        let target: String?
+        
+        init(_ topology: PoieticCore.Topology) {
+            switch topology {
+            case .unstructured:
+                self.type = "unstructured"
+                self.origin = nil
+                self.target = nil
+            case .node:
+                self.type = "node"
+                self.origin = nil
+                self.target = nil
+            case .edge(let origin, let target):
+                self.type = "edge"
+                self.origin = origin.stringValue
+                self.target = target.stringValue
+            }
+        }
+        
+        enum CodingKeys: String, CodingKey {
+            case type
+            case origin
+            case target
+        }
+    }
+
+    // TODO: Find a better name probably? AttributeInspection, AttributeContent, AnnotatedAttributeValue, AttributeSnapshot, ... but something that does not sound like a protocol such as "InspectedAttribute"
+    struct AttributeSnapshot: Encodable {
+        let name: String
+        let value: Variant?
+        
+        enum CodingKeys: String, CodingKey {
+            case name
+            case value
+        }
+    }
+}
+
+extension Output {
     /// Severity of a user-facing design issue.
     ///
     /// The foreign interface carries only errors and warnings. Core `fatal`

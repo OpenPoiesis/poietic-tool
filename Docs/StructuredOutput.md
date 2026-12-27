@@ -44,7 +44,7 @@ The `content.kind` identifies the payload shape. The main payload fields are:
 |---|---|---|
 | `new` | `edit_result` | `message`, `location` |
 | `info` | `design_info` | Metric key/value map |
-| `inspect` | `objects` | Text outline (`sections` with `items`); temporary shape |
+| `inspect` | `object` | Object detail: `object_id`, `version_id`, `type`, `topology`, stored `attributes` |
 | `validate` | `validation` | `valid` |
 | `import` | `edit_result` | `composite_version_id` |
 | `set-root` | `selection` | `name`, optional `composite_id`, `changed` |
@@ -83,6 +83,49 @@ List subcommands:
 | `list formulas` | `formulas` | `formulas` entries with `object`, `formula` |
 | `list graphical-functions` | `graphical_functions` | `functions` entries with `object`, optional `points` |
 | `list pseudo-equations` | `pseudo_equations` | `equations` entries with `stock`, `inflows`, `outflows` |
+
+
+### Object detail
+
+`inspect --json` returns content kind `object`:
+
+```json
+{
+  "kind": "object",
+  "data": {
+    "object_id": "4",
+    "version_id": "18",
+    "type": "Note",
+    "topology": { "type": "node" },
+    "attributes": [
+      {
+        "name": "note",
+        "value": { "type": "string", "value": "" }
+      }
+    ]
+  }
+}
+```
+
+`attributes` contains only stored attribute values. An attribute that is not
+stored is omitted; the metamodel supplies the declared attribute set, their
+types and defaults. Attributes not declared by the object type appear in the
+same list. Attributes are listed in a stable order: declared attributes in
+metamodel order, then undeclared attributes by name.
+
+`topology` is a single object. Its `type` is `node`, `edge` or `unstructured`;
+an edge also carries string `origin` and `target` object IDs.
+
+Each attribute `value` uses the design-content variant encoding, not a plain
+JSON value: an object with `type` and `value` members. The variant type names
+are `bool`, `int`, `float`, `string`, `point`, `bool_array`, `int_array`,
+`float_array`, `string_array` and `point_array`. Points are `[x, y]`. The
+`type` member is authoritative because JSON numbers alone do not distinguish
+integers from floating-point values. The same encoding is used by design
+content (`format_version` 0.3.0).
+
+`--verbose` affects the human text output only; it does not change the
+structured result.
 
 
 ### Simulation content

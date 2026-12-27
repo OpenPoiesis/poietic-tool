@@ -7,14 +7,17 @@
 
 import Foundation
 
+@available(*, deprecated, message: "Not used in ProjectedOutcomeCommand")
 protocol OutputTextPresentable {
     var outputText: String { get }
 }
 
+@available(*, deprecated, message: "Not used in ProjectedOutcomeCommand")
 protocol OutputValidationPresentable {
     var valid: Bool { get }
 }
 
+@available(*, deprecated, message: "Not used in ProjectedOutcomeCommand")
 struct TextPresenter: OutputPresenter {
     let verbose: Bool
 

@@ -44,6 +44,8 @@ struct OutputOptions: ParsableArguments {
     var jsonResponse: Bool = false
     @Flag(name: [.customLong("verbose")], help: "Show detailed text output")
     var verbose: Bool = false
+    
+    var consumer: OutputConsumer { self.jsonResponse ? .machine : .human }
 }
 struct Options: ParsableArguments {
     @Option(name: [.customLong("design"), .customShort("d")], help: "Path to a design file. If not provided, then \(DesignEnvironmentVariable) environment variable or 'design.poietic' is used")

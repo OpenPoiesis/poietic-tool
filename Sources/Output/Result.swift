@@ -33,6 +33,7 @@ extension Output {
     public enum ContentKind: String, Encodable, Sendable {
         case designInfo = "design_info"
         case selection
+        case object
         case objects
         case objectNames = "object_names"
         case formulas
