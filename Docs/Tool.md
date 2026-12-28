@@ -1069,5 +1069,4 @@ The nice to have commands and functionalities:
 - `compare` or `diff` – compare two designs
 - `merge` merge two or more designs, with rules and conflict resolution
 - `edit change-type` – change object type
-- structured JSON output for the remaining commands
 
