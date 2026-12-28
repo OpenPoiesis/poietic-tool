@@ -87,7 +87,7 @@ extension PoieticTool {
         }
 
         func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
+                            in context: ExecutionContext) -> MachineContent? {
             return Output.Artefact(identifier: "design",
                                    format: "poietic",
                                    url: outcome.value.absoluteString)

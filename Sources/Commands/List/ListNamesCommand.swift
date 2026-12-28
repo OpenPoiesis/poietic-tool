@@ -41,7 +41,7 @@ extension PoieticTool {
         }
 
         func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
+                            in context: ExecutionContext) -> MachineContent? {
             return MachineContent(names: outcome.value)
         }
 

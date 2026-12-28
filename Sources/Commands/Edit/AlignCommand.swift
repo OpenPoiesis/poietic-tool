@@ -57,10 +57,9 @@ extension PoieticTool {
 
         struct AlignOutcome {
             let count: Int
-            let edit: Output.CompositeEditResult
+            let change: Output.Change
         }
         typealias Value = AlignOutcome
-        typealias MachineContent = Output.CompositeEditResult
         
         mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
             let session = try context.openDesign(at: globalOptions.designLocation)
@@ -80,13 +79,13 @@ extension PoieticTool {
             try session.save(appendHistory: options.appendHistory)
 
             let count = objects.filter { $0.position != nil }.count
-            let edit = Output.CompositeEditResult(draft: draft, newVersion: draft.id)
-            return Outcome(value: AlignOutcome(count: count, edit: edit))
+            let change = Output.Change(draft: draft, session: session, newVersion: draft.id)
+            return Outcome(value: AlignOutcome(count: count, change: change))
         }
 
-        func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
-            return outcome.value.edit
+        func changes(for outcome: Outcome<Value>,
+                     in context: ExecutionContext) -> Output.Change? {
+            return outcome.value.change
         }
 
         func humanReport(for outcome: Outcome<Value>,

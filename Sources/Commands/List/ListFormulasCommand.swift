@@ -63,7 +63,7 @@ extension PoieticTool {
         }
 
         func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
+                            in context: ExecutionContext) -> MachineContent? {
             let formulas = outcome.value.map {
                 MachineContent.Formula(
                     object: Output.ObjectReference($0.object),

@@ -32,13 +32,11 @@ extension PoieticTool {
         @OptionGroup var options: EditOptions
 
         struct AutoParametersOutcome {
-            let added: Int
-            let removed: Int
-            let missingUnnamed: Int
-            let edit: Output.CompositeEditResult
+            let diagnostics: Output.ParameterDiagnostics
+            let change: Output.Change
         }
         typealias Value = AutoParametersOutcome
-        typealias MachineContent = Output.CompositeEditResult
+        typealias MachineContent = Output.ParameterDiagnostics
         
         mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
             let session = try context.openDesign(at: globalOptions.designLocation)
@@ -52,7 +50,6 @@ extension PoieticTool {
                 throw ToolError.internalError("No parameter proposal created")
             }
 
-            // TODO: Add edge details and missing-connection warnings to the machine result
             for id in proposal.missingUnnamed {
                 let object = draft[id]
                 let name = object?.name ?? "(unnamed)"
@@ -93,30 +90,41 @@ extension PoieticTool {
                 versionID = draft.id
             }
 
-            let edit = Output.CompositeEditResult(draft: draft, newVersion: versionID)
+            let diagnostics = Output.ParameterDiagnostics(
+                missingUnnamed: proposal.missingUnnamed.map { Output.PersistentID($0) }
+            )
+            let change = Output.Change(draft: draft, session: session, newVersion: versionID)
             return Outcome(value: AutoParametersOutcome(
-                added: proposal.toAdd.count,
-                removed: proposal.toRemove.count,
-                missingUnnamed: proposal.missingUnnamed.count,
-                edit: edit
+                diagnostics: diagnostics,
+                change: change
             ))
         }
 
         func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
-            return outcome.value.edit
+                            in context: ExecutionContext) -> MachineContent? {
+            return outcome.value.diagnostics
+        }
+
+        func changes(for outcome: Outcome<Value>,
+                     in context: ExecutionContext) -> Output.Change? {
+            return outcome.value.change
         }
 
         func humanReport(for outcome: Outcome<Value>,
                          in context: ExecutionContext) -> any HumanReport {
             let value = outcome.value
-            if value.added == 0 && value.removed == 0 {
-                if value.missingUnnamed == 0 {
+            let result = value.change.compositeVersions.first
+            let added = result?.addedObjects.count ?? 0
+            let removed = result?.removedObjects.count ?? 0
+            let missingUnnamed = value.diagnostics.missingUnnamed.count
+
+            if added == 0 && removed == 0 {
+                if missingUnnamed == 0 {
                     return "All parameter connections seem to be ok."
                 }
                 return "No parameter changes."
             }
-            return "Added \(value.added) edges and removed \(value.removed) edges."
+            return "Added \(added) edges and removed \(removed) edges."
         }
     }
 

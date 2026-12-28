@@ -30,10 +30,9 @@ extension PoieticTool {
         struct AttributesOutcome {
             let objectID: ObjectID
             let attributes: [String]
-            let edit: Output.CompositeEditResult
+            let change: Output.Change
         }
         typealias Value = AttributesOutcome
-        typealias MachineContent = Output.CompositeEditResult
 
         mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
             let session = try context.openDesign(at: globalOptions.designLocation)
@@ -51,15 +50,15 @@ extension PoieticTool {
 
             try session.save(appendHistory: options.appendHistory)
 
-            let edit = Output.CompositeEditResult(draft: draft, newVersion: draft.id)
+            let change = Output.Change(draft: draft, session: session, newVersion: draft.id)
             return Outcome(value: AttributesOutcome(objectID: object.objectID,
                                                     attributes: names,
-                                                    edit: edit))
+                                                    change: change))
         }
 
-        func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
-            return outcome.value.edit
+        func changes(for outcome: Outcome<Value>,
+                     in context: ExecutionContext) -> Output.Change? {
+            return outcome.value.change
         }
 
         func humanReport(for outcome: Outcome<Value>,

@@ -61,6 +61,7 @@ extension Output {
         case objectsByTopology = "objects_by_topology"
         case formulas
         case graphicalFunctions = "graphical_functions"
+        case parameterDiagnostics = "parameter_diagnostics"
     }
 
     /// A payload with its machine-readable kind.
@@ -119,10 +120,16 @@ extension Output {
     /// with `content` and `issues` but without `error`; for example, a
     /// validation command that finds design errors returns an invalid validation
     /// payload and issues, and exits non-zero.
+    ///
+    /// `content` is optional: a command whose outcome is fully described by
+    /// design changes can omit it. `changes` is present when the command
+    /// changed the design.
     public struct Result<Payload: Encodable>: Encodable {
         public var schemaVersion: Int
         public var status: Status
         public var content: Output.Content<Payload>?
+        /// Design changes produced by the command.
+        var changes: Output.Change?
         public var issues: [Output.Issue]
         public var error: Output.Error?
 
@@ -135,9 +142,26 @@ extension Output {
             self.schemaVersion = schemaVersion
             self.status = status
             self.content = content
+            self.changes = nil
             self.issues = issues
             self.error = error
         }
+
+        init(schemaVersion: Int = Output.CurrentSchemaVersion,
+             status: Status,
+             content: Output.Content<Payload>? = nil,
+             changes: Output.Change?,
+             issues: [Output.Issue] = [],
+             error: Output.Error? = nil)
+        {
+            self.schemaVersion = schemaVersion
+            self.status = status
+            self.content = content
+            self.changes = changes
+            self.issues = issues
+            self.error = error
+        }
+
         public init(kind: Output.ContentKind, content payload: Payload) {
             self.init(
                 status: .ok,
@@ -150,6 +174,7 @@ extension Output {
             case schemaVersion = "schema_version"
             case status
             case content
+            case changes
             case issues
             case error
         }

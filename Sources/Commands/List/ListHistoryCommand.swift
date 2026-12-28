@@ -43,7 +43,7 @@ extension PoieticTool {
         }
 
         func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
+                            in context: ExecutionContext) -> MachineContent? {
             return MachineContent(
                 head: outcome.value.head.map { $0.stringValue },
                 undo: outcome.value.undo.map { $0.stringValue },

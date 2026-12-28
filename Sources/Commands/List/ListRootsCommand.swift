@@ -52,7 +52,7 @@ extension PoieticTool {
         }
 
         func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
+                            in context: ExecutionContext) -> MachineContent? {
             let roots = outcome.value.map {
                 MachineContent.Root(name: $0.name,
                                      compositeID: $0.compositeID.stringValue)

@@ -39,8 +39,7 @@ extension PoieticTool {
         @Argument(help: "Path to a design or an extracted design fragment")
         var fileName: String
 
-        typealias Value = Output.CompositeEditResult
-        typealias MachineContent = Output.CompositeEditResult
+        typealias Value = Output.Change
         
         mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
             let session = try context.openDesign(at: globalOptions.designLocation)
@@ -65,20 +64,21 @@ extension PoieticTool {
 
             try session.save(appendHistory: options.appendHistory)
 
-            let edit = Output.CompositeEditResult(draft: draft, newVersion: draft.id)
-            return Outcome(value: edit)
+            let change = Output.Change(draft: draft, session: session, newVersion: draft.id)
+            return Outcome(value: change)
         }
 
-        func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
+        func changes(for outcome: Outcome<Value>,
+                     in context: ExecutionContext) -> Output.Change? {
             return outcome.value
         }
 
         func humanReport(for outcome: Outcome<Value>,
                          in context: ExecutionContext) -> any HumanReport {
-            let value = outcome.value
-            let version = value.newVersion ?? "(none)"
-            let count = value.addedObjects.count
+            let composite = outcome.value.compositeVersions.first
+            let version = composite?.version.stringValue ?? "(none)"
+            let added = composite?.addedObjects ?? []
+            let count = added.count
             let summary = "Imported design into composite version \(version): \(count) object\(count == 1 ? "" : "s") added"
 
             guard context.outputOptions.verbose else {
@@ -86,8 +86,8 @@ extension PoieticTool {
             }
             return CustomReport { output in
                 output.printLine(summary)
-                if !value.addedObjects.isEmpty {
-                    output.printLine("Added: \(value.addedObjects.joined(separator: ", "))")
+                if !added.isEmpty {
+                    output.printLine("Added: \(added.map { $0.stringValue }.joined(separator: ", "))")
                 }
             }
         }

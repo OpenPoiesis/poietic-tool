@@ -15,21 +15,18 @@ extension Output {
     struct CompositeEditResult: OutputContent {
         var kind: Output.ContentKind { .editResult }
 
-        let composite: String
-        let originalVersion: String?
+        let composite: PersistentID
+        let originalVersion: PersistentID?
         /// Composite version created by the edit.
-        ///
-        /// If `nil` then no new version was created and the added, changed and removed object
-        /// lists are empty.
-        let newVersion: String?
-        let addedObjects: [String]
-        let changedObjects: [String]
-        let removedObjects: [String]
+        let version: PersistentID
+        let addedObjects: [PersistentID]
+        let changedObjects: [PersistentID]
+        let removedObjects: [PersistentID]
 
         enum CodingKeys: String, CodingKey {
             case composite
             case originalVersion = "original_version"
-            case newVersion = "new_version"
+            case version
             case addedObjects = "added_objects"
             case changedObjects = "changed_objects"
             case removedObjects = "removed_objects"
@@ -38,26 +35,16 @@ extension Output {
 }
 
 extension Output.CompositeEditResult {
-    /// Build a composite edit result from a draft.
-    ///
-    /// - Parameters:
-    ///   - draft: Draft after applying the edit.
-    ///   - newVersion: Version created by the edit, or `nil` when the command
-    ///     did not commit a new version.
-    init(draft: CompositeDraft, newVersion: CompositeVersionID?) {
+    /// Build a composite edit result from a draft and the version it created.
+    init(draft: CompositeDraft, version: CompositeVersionID) {
         let changes = draft.changes
-        if newVersion == nil {
-            precondition(
-                changes.added.isEmpty && changes.changed.isEmpty && changes.removed.isEmpty,
-                "A composite edit result without a new version must have no object changes")
-        }
         self.init(
-            composite: draft.compositeID.stringValue,
-            originalVersion: draft.original?.id.stringValue,
-            newVersion: newVersion?.stringValue,
-            addedObjects: changes.added.map { $0.stringValue },
-            changedObjects: changes.changed.map { $0.stringValue },
-            removedObjects: changes.removed.map { $0.stringValue }
+            composite: Output.PersistentID(draft.compositeID),
+            originalVersion: draft.original.map { Output.PersistentID($0.id) },
+            version: Output.PersistentID(version),
+            addedObjects: changes.added.map { Output.PersistentID($0) },
+            changedObjects: changes.changed.map { Output.PersistentID($0) },
+            removedObjects: changes.removed.map { Output.PersistentID($0) }
         )
     }
 }

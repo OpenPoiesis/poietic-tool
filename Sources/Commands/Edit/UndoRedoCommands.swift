@@ -116,7 +116,7 @@ extension PoieticTool {
         }
 
         func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
+                            in context: ExecutionContext) -> MachineContent? {
             return MachineContent(
                 action: outcome.value.action,
                 historyHeadID: outcome.value.historyHeadID?.stringValue,
@@ -203,7 +203,7 @@ extension PoieticTool {
         }
 
         func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
+                            in context: ExecutionContext) -> MachineContent? {
             return MachineContent(
                 action: outcome.value.action,
                 historyHeadID: outcome.value.historyHeadID?.stringValue,

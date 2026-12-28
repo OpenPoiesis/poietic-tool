@@ -39,10 +39,9 @@ extension PoieticTool {
         struct CreatedEdgeOutcome {
             let edgeID: ObjectID
             let compositeVersionID: CompositeVersionID
-            let edit: Output.CompositeEditResult
+            let change: Output.Change
         }
         typealias Value = CreatedEdgeOutcome
-        typealias MachineContent = Output.CompositeEditResult
 
         mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
             let session = try context.openDesign(at: globalOptions.designLocation)
@@ -90,15 +89,15 @@ extension PoieticTool {
             
             try session.save(appendHistory: options.appendHistory)
 
-            let edit = Output.CompositeEditResult(draft: trans, newVersion: trans.id)
+            let change = Output.Change(draft: trans, session: session, newVersion: trans.id)
             return Outcome(value: CreatedEdgeOutcome(edgeID: edge.objectID,
                                                      compositeVersionID: trans.id,
-                                                     edit: edit))
+                                                     change: change))
         }
 
-        func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
-            return outcome.value.edit
+        func changes(for outcome: Outcome<Value>,
+                     in context: ExecutionContext) -> Output.Change? {
+            return outcome.value.change
         }
 
         func humanReport(for outcome: Outcome<Value>,

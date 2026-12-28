@@ -14,6 +14,6 @@ extension Output {
     struct PersistentIDList: OutputContent {
         var kind: Output.ContentKind { .persistentIDList }
 
-        let ids: [String]
+        let ids: [PersistentID]
     }
 }

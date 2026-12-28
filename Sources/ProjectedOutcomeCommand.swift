@@ -48,17 +48,37 @@ protocol OutputContent: Encodable {
     var kind: Output.ContentKind { get }
 }
 
+extension Output {
+    /// An uninhabited content type for commands that produce no content.
+    ///
+    /// This is the default associated content type. It is never instantiated
+    /// and therefore never encoded.
+    enum NoContent: OutputContent {
+        var kind: Output.ContentKind {
+            fatalError("NoContent has no kind")
+        }
+
+        func encode(to encoder: Encoder) throws {
+            fatalError("NoContent cannot be encoded")
+        }
+    }
+}
+
 
 protocol ProjectedOutcomeCommand: ParsableCommand {
     associatedtype Value
-    associatedtype MachineContent: OutputContent
+    associatedtype MachineContent: OutputContent = Output.NoContent
 
     var outputOptions: OutputOptions { get }
 
     mutating func perform(context: ExecutionContext) throws -> Outcome<Value>
 
     func machineContent(for outcome: Outcome<Value>,
-                        in context: ExecutionContext) -> MachineContent
+                        in context: ExecutionContext) -> MachineContent?
+
+    /// Changes to the design produced by the command.
+    func changes(for outcome: Outcome<Value>,
+                 in context: ExecutionContext) -> Output.Change?
 
     // DECISION: one required human projection returning a renderable report.
     // Custom/streaming output is a HumanReport recipe (CustomReport), not a
@@ -74,6 +94,18 @@ protocol ProjectedOutcomeCommand: ParsableCommand {
 
 extension ProjectedOutcomeCommand {
     var humanIssueTitle: String { "Design issues" }
+
+    /// Commands without content use the uninhabited default content type.
+    func machineContent(for outcome: Outcome<Value>,
+                        in context: ExecutionContext) -> MachineContent? {
+        nil
+    }
+
+    /// Most commands do not change the design.
+    func changes(for outcome: Outcome<Value>,
+                 in context: ExecutionContext) -> Output.Change? {
+        nil
+    }
 }
 
 extension ProjectedOutcomeCommand {
@@ -93,10 +125,14 @@ extension ProjectedOutcomeCommand {
 
         switch context.consumer {
         case .machine:
-            let content = machineContent(for: outcome, in: context)
+            let contentValue = machineContent(for: outcome, in: context)
+            let content = contentValue.map {
+                Output.Content(kind: $0.kind, data: $0)
+            }
             let response = Output.Result(
                 status: outcome.status,
-                content: Output.Content(kind: content.kind, data: content),
+                content: content,
+                changes: changes(for: outcome, in: context),
                 issues: outcome.issues
             )
             let encoder = JSONEncoder()

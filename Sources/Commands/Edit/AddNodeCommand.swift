@@ -42,10 +42,9 @@ poietic edit add FlowRate name=expenses formula=50
         struct CreatedObjectOutcome {
             let objectID: ObjectID
             let compositeVersionID: CompositeVersionID
-            let edit: Output.CompositeEditResult
+            let change: Output.Change
         }
         typealias Value = CreatedObjectOutcome
-        typealias MachineContent = Output.CompositeEditResult
 
         mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
             let session = try context.openDesign(at: globalOptions.designLocation)
@@ -80,15 +79,15 @@ poietic edit add FlowRate name=expenses formula=50
 
             try session.save(appendHistory: options.appendHistory)
 
-            let edit = Output.CompositeEditResult(draft: trans, newVersion: trans.id)
+            let change = Output.Change(draft: trans, session: session, newVersion: trans.id)
             return Outcome(value: CreatedObjectOutcome(objectID: object.objectID,
                                                       compositeVersionID: trans.id,
-                                                      edit: edit))
+                                                      change: change))
         }
 
-        func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
-            return outcome.value.edit
+        func changes(for outcome: Outcome<Value>,
+                     in context: ExecutionContext) -> Output.Change? {
+            return outcome.value.change
         }
 
         func humanReport(for outcome: Outcome<Value>,

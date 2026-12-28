@@ -28,10 +28,9 @@ extension PoieticTool {
         struct RemovedObjectOutcome {
             let objectID: ObjectID
             let cascadedObjectIDs: [ObjectID]
-            let edit: Output.CompositeEditResult
+            let change: Output.Change
         }
         typealias Value = RemovedObjectOutcome
-        typealias MachineContent = Output.CompositeEditResult
 
         mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
             let session = try context.openDesign(at: globalOptions.designLocation)
@@ -49,17 +48,17 @@ extension PoieticTool {
                 .filter { $0 != object.objectID }
                 .sorted { $0.rawValue < $1.rawValue }
 
-            let edit = Output.CompositeEditResult(draft: draft, newVersion: draft.id)
+            let change = Output.Change(draft: draft, session: session, newVersion: draft.id)
             return Outcome(value: RemovedObjectOutcome(
                 objectID: object.objectID,
                 cascadedObjectIDs: cascaded,
-                edit: edit
+                change: change
             ))
         }
 
-        func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
-            return outcome.value.edit
+        func changes(for outcome: Outcome<Value>,
+                     in context: ExecutionContext) -> Output.Change? {
+            return outcome.value.change
         }
 
         func humanReport(for outcome: Outcome<Value>,

@@ -100,7 +100,7 @@ Unset a root:
         }
 
         func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
+                            in context: ExecutionContext) -> MachineContent? {
             return MachineContent(name: outcome.value.name,
                                   compositeID: outcome.value.compositeID?.stringValue,
                                   changed: outcome.value.changed)

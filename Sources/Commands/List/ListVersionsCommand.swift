@@ -29,8 +29,8 @@ extension PoieticTool {
         }
 
         func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
-            return Output.PersistentIDList(ids: outcome.value.map { $0.stringValue })
+                            in context: ExecutionContext) -> MachineContent? {
+            return Output.PersistentIDList(ids: outcome.value.map { Output.PersistentID($0) })
         }
 
         func humanReport(for outcome: Outcome<Value>,

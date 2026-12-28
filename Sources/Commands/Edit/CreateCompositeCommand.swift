@@ -86,7 +86,7 @@ Create a new composite:
         }
 
         func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
+                            in context: ExecutionContext) -> MachineContent? {
             return MachineContent(
                 compositeID: outcome.value.compositeID.stringValue,
                 versionID: outcome.value.versionID.stringValue

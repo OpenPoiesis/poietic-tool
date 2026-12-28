@@ -44,10 +44,9 @@ extension PoieticTool {
 
         struct LayoutOutcome {
             let count: Int
-            let edit: Output.CompositeEditResult
+            let change: Output.Change
         }
         typealias Value = LayoutOutcome
-        typealias MachineContent = Output.CompositeEditResult
         
         mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
             let session = try context.openDesign(at: globalOptions.designLocation)
@@ -73,8 +72,8 @@ extension PoieticTool {
             }
             
             guard objects.count > 0 else {
-                let edit = Output.CompositeEditResult(draft: draft, newVersion: nil)
-                return Outcome(value: LayoutOutcome(count: 0, edit: edit))
+                let change = Output.Change(draft: draft, session: session, newVersion: nil)
+                return Outcome(value: LayoutOutcome(count: 0, change: change))
             }
             
             let center = Point(200.0, 200.0)
@@ -92,13 +91,13 @@ extension PoieticTool {
             
             try session.save(appendHistory: options.appendHistory)
 
-            let edit = Output.CompositeEditResult(draft: draft, newVersion: draft.id)
-            return Outcome(value: LayoutOutcome(count: objects.count, edit: edit))
+            let change = Output.Change(draft: draft, session: session, newVersion: draft.id)
+            return Outcome(value: LayoutOutcome(count: objects.count, change: change))
         }
 
-        func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent {
-            return outcome.value.edit
+        func changes(for outcome: Outcome<Value>,
+                     in context: ExecutionContext) -> Output.Change? {
+            return outcome.value.change
         }
 
         func humanReport(for outcome: Outcome<Value>,
