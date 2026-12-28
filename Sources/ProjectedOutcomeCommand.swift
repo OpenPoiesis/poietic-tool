@@ -40,6 +40,16 @@ struct Outcome<Value> {
     var value: Value
     var status: Output.Status = .ok
     var issues: [Output.Issue] = []
+    var artefacts: [Output.Artefact] = []
+}
+
+extension Outcome where Value == Void {
+    /// Outcome for a command that has no in-memory value of its own.
+    init(status: Output.Status = .ok,
+         issues: [Output.Issue] = [],
+         artefacts: [Output.Artefact] = []) {
+        self.init(value: (), status: status, issues: issues, artefacts: artefacts)
+    }
 }
 
 
@@ -133,6 +143,7 @@ extension ProjectedOutcomeCommand {
                 status: outcome.status,
                 content: content,
                 changes: changes(for: outcome, in: context),
+                artefacts: outcome.artefacts.isEmpty ? nil : outcome.artefacts,
                 issues: outcome.issues
             )
             let encoder = JSONEncoder()

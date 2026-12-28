@@ -36,8 +36,7 @@ extension PoieticTool {
               help: "Set newly created composite as main")
         var setMain: Bool = true
 
-        typealias Value = URL
-        typealias MachineContent = Output.Artefact
+        typealias Value = Void
         
         mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
             let design = Design(metamodel: StockFlowDomain.StockFlowMetamodel)
@@ -83,19 +82,20 @@ extension PoieticTool {
             }
             try session.persist()
 
-            return Outcome(value: session.url)
-        }
-
-        func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent? {
-            return Output.Artefact(identifier: "design",
-                                   format: "poietic",
-                                   url: outcome.value.absoluteString)
+            return Outcome(artefacts: [
+                Output.Artefact(identifier: "design",
+                                format: "poietic",
+                                url: session.url.absoluteString)
+            ])
         }
 
         func humanReport(for outcome: Outcome<Value>,
                          in context: ExecutionContext) -> any HumanReport {
-            let url = outcome.value
+            guard let artefact = outcome.artefacts.first,
+                  let url = URL(string: artefact.url) else {
+                return "Design created"
+            }
+
             let location: String
             if url.scheme == nil || url.scheme == "file" {
                 location = url.path

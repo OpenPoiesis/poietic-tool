@@ -12,7 +12,7 @@ import PoieticFlows
 import Diagramming
 
 extension PoieticTool {
-    struct ExportSVG: StructuredOutputCommand {
+    struct ExportSVG: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(
                 abstract: "Export design as a SVG diagram"
@@ -26,10 +26,6 @@ extension PoieticTool {
         @OptionGroup var options: Options
         @OptionGroup var outputOptions: OutputOptions
 
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
-        
         @Option(name: [.long, .customShort("o")],
                 help: "Output path. Default or '-' is standard output.")
         var output: String?
@@ -49,10 +45,10 @@ extension PoieticTool {
         @Option(name: [.customLong("pictograms")], help: "File with pictogram collection")
         var pictogramCollectionPath: String?
 
-        typealias Payload = Output.FileReference
+        typealias Value = Void
 
-        mutating func perform() throws -> Output.Result<Payload> {
-            try validateOutputOptions()
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            try validateOutputOptions(consumer: context.consumer)
             let outputPath = output ?? "-"
 
             let session = try DesignSession(location: options.designLocation)
@@ -118,20 +114,31 @@ extension PoieticTool {
                 }
             }
 
-            if outputMode == .json {
-                return Output.Result(
-                    kind: .diagram,
-                    content: Output.FileReference(path: outputPath,
-                                               format: "svg")
-                )
+            let artefacts: [Output.Artefact]
+            if outputPath == "-" {
+                artefacts = []
             }
             else {
-                return Output.Result(status: .ok)
+                artefacts = [
+                    Output.Artefact(identifier: "diagram",
+                                    format: "svg",
+                                    url: URL(fileURLWithPath: outputPath).absoluteString)
+                ]
             }
+
+            return Outcome(artefacts: artefacts)
         }
 
-        private func validateOutputOptions() throws {
-            guard outputMode == .json else { return }
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            guard let output, output != "-" else {
+                return CustomReport { _ in }
+            }
+            return "Wrote SVG to \(output)"
+        }
+
+        private func validateOutputOptions(consumer: OutputConsumer) throws {
+            guard consumer == .machine else { return }
 
             guard let output else {
                 throw ToolError.invalidOption(

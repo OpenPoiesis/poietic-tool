@@ -130,6 +130,8 @@ extension Output {
         public var content: Output.Content<Payload>?
         /// Design changes produced by the command.
         var changes: Output.Change?
+        /// Files or other data products produced by the command.
+        var artefacts: [Output.Artefact]?
         public var issues: [Output.Issue]
         public var error: Output.Error?
 
@@ -143,6 +145,7 @@ extension Output {
             self.status = status
             self.content = content
             self.changes = nil
+            self.artefacts = nil
             self.issues = issues
             self.error = error
         }
@@ -151,6 +154,7 @@ extension Output {
              status: Status,
              content: Output.Content<Payload>? = nil,
              changes: Output.Change?,
+             artefacts: [Output.Artefact]? = nil,
              issues: [Output.Issue] = [],
              error: Output.Error? = nil)
         {
@@ -158,6 +162,7 @@ extension Output {
             self.status = status
             self.content = content
             self.changes = changes
+            self.artefacts = artefacts
             self.issues = issues
             self.error = error
         }
@@ -175,6 +180,7 @@ extension Output {
             case status
             case content
             case changes
+            case artefacts
             case issues
             case error
         }
