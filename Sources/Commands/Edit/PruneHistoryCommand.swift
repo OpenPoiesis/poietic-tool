@@ -11,7 +11,7 @@ import PoieticCore
 // TODO: Allow "smart" pruning options, such as only non-simulation related changes (position/style); requires composite version diffing
 
 extension PoieticTool {
-    struct PruneHistory: StructuredOutputCommand {
+    struct PruneHistory: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(
                 commandName: "prune-history",
@@ -20,9 +20,6 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
         @Option(name: [.customLong("composite")],
                 help: "Composite or composite version ID whose history is pruned. If not provided, the main composite is used.")
         var compositeRef: String?
@@ -30,17 +27,19 @@ extension PoieticTool {
         @Option(name: [.customLong("keep")], help: "Keep composite version with given ID. Must be within the pruned composite.")
         var keepRef: String?
 
-        struct Payload: Encodable, OutputTextPresentable {
+        struct PruneHistoryOutcome {
+            let compositeID: CompositeID
+            let keptVersionID: CompositeVersionID
+            let removedVersionIDs: [CompositeVersionID]
+        }
+        typealias Value = PruneHistoryOutcome
+
+        struct MachineContent: OutputContent {
+            var kind: Output.ContentKind { .history }
+
             let compositeID: String
             let keptVersionID: String
             let removedVersionIDs: [String]
-
-            var outputText: String {
-                if removedVersionIDs.isEmpty {
-                    return "History is empty, nothing removed."
-                }
-                return "Removed \(removedVersionIDs.count) versions."
-            }
 
             enum CodingKeys: String, CodingKey {
                 case compositeID = "composite_id"
@@ -49,8 +48,8 @@ extension PoieticTool {
             }
         }
 
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let design = session.design
             
             
@@ -85,7 +84,7 @@ extension PoieticTool {
             else {
                 throw ToolError.IDRequired("composite version")
             }
-           
+            
             
             
             if !design.contains(compositeVersion: keepID, inComposite: compositeID) {
@@ -96,13 +95,28 @@ extension PoieticTool {
 
             try session.save()
 
-            return Output.Result(
-                kind: .history,
-                content: Payload(compositeID: compositeID.stringValue,
-                                 keptVersionID: keepID.stringValue,
-                                 removedVersionIDs: removed.map { $0.stringValue })
+            return Outcome(value: PruneHistoryOutcome(
+                compositeID: compositeID,
+                keptVersionID: keepID,
+                removedVersionIDs: removed
+            ))
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return MachineContent(
+                compositeID: outcome.value.compositeID.stringValue,
+                keptVersionID: outcome.value.keptVersionID.stringValue,
+                removedVersionIDs: outcome.value.removedVersionIDs.map { $0.stringValue }
             )
         }
-    }
 
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            if outcome.value.removedVersionIDs.isEmpty {
+                return "History is empty, nothing removed."
+            }
+            return "Removed \(outcome.value.removedVersionIDs.count) versions."
+        }
+    }
 }

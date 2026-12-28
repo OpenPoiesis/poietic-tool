@@ -12,7 +12,7 @@ import PoieticFlows
 // TODO: Allow setting attributes on creation
 
 extension PoieticTool {
-    struct Connect: StructuredOutputCommand {
+    struct Connect: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(
                 commandName: "connect",
@@ -21,9 +21,6 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
 
         @OptionGroup var options: EditOptions
 
@@ -39,22 +36,16 @@ extension PoieticTool {
         @Argument(help: "Attributes to be set in form 'attribute=value'")
         var attributeAssignments: [String] = []
 
-        struct Payload: Encodable, OutputTextPresentable {
-            let edgeID: String
-            let compositeVersionID: String
-
-            var outputText: String {
-                "Created edge \(edgeID) in composite version \(compositeVersionID)"
-            }
-
-            enum CodingKeys: String, CodingKey {
-                case edgeID = "edge_id"
-                case compositeVersionID = "composite_version_id"
-            }
+        struct CreatedEdgeOutcome {
+            let edgeID: ObjectID
+            let compositeVersionID: CompositeVersionID
+            let edit: Output.CompositeEditResult
         }
+        typealias Value = CreatedEdgeOutcome
+        typealias MachineContent = Output.CompositeEditResult
 
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let trans = try session.createDraft(deriving: options.deriveRef)
 
             guard let type = StockFlowDomain.StockFlowMetamodel.objectType(name: typeName) else {
@@ -99,14 +90,20 @@ extension PoieticTool {
             
             try session.save(appendHistory: options.appendHistory)
 
-            return Output.Result(
-                kind: .editResult,
-                content: Payload(edgeID: edge.objectID.stringValue,
-                                 compositeVersionID: trans.id.stringValue)
-            )
+            let edit = Output.CompositeEditResult(draft: trans, newVersion: trans.id)
+            return Outcome(value: CreatedEdgeOutcome(edgeID: edge.objectID,
+                                                     compositeVersionID: trans.id,
+                                                     edit: edit))
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return outcome.value.edit
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            "Created edge \(outcome.value.edgeID.stringValue) in composite version \(outcome.value.compositeVersionID.stringValue)"
         }
     }
-
 }
-
-

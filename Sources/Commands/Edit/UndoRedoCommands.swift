@@ -26,16 +26,18 @@ private func directHistoryPoint(
 }
 
 extension PoieticTool {
-    struct HistoryPayload: Encodable, OutputTextPresentable {
+    struct HistoryOutcome {
+        let action: String
+        let historyHeadID: HistoryPointID?
+        let mainCompositeVersionID: CompositeVersionID?
+    }
+
+    struct HistoryMachineContent: OutputContent {
+        var kind: Output.ContentKind { .history }
+
         let action: String
         let historyHeadID: String?
         let mainCompositeVersionID: String?
-
-        var outputText: String {
-            let head = historyHeadID ?? "(none)"
-            let version = mainCompositeVersionID ?? "(none)"
-            return "Did \(action): history head \(head), main composite version \(version)"
-        }
 
         enum CodingKeys: String, CodingKey {
             case action
@@ -43,8 +45,16 @@ extension PoieticTool {
             case mainCompositeVersionID = "main_composite_version_id"
         }
     }
+}
 
-    struct Undo: StructuredOutputCommand {
+private func historyReportText(_ outcome: PoieticTool.HistoryOutcome) -> String {
+    let head = outcome.historyHeadID?.stringValue ?? "(none)"
+    let version = outcome.mainCompositeVersionID?.stringValue ?? "(none)"
+    return "Did \(outcome.action): history head \(head), main composite version \(version)"
+}
+
+extension PoieticTool {
+    struct Undo: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(
                 abstract: "Undo the last change or return to a selected history point"
@@ -52,9 +62,6 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
 
         @Option(name: [.customLong("composite-version")],
                 help: "Composite version ID to undo to. The nearest history point selecting the version is used.")
@@ -64,8 +71,11 @@ extension PoieticTool {
                 help: "History point ID to undo to.")
         var historyPointReference: String?
 
-        mutating func perform() throws -> Output.Result<HistoryPayload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        typealias Value = PoieticTool.HistoryOutcome
+        typealias MachineContent = PoieticTool.HistoryMachineContent
+
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let design = session.design
 
             if !design.canUndo {
@@ -98,13 +108,25 @@ extension PoieticTool {
             }
 
             try session.save()
-            let resultContent = PoieticTool.HistoryPayload(
+            return Outcome(value: HistoryOutcome(
                 action: "undo",
-                historyHeadID: design.history.headID.map { "\($0)" },
-                mainCompositeVersionID: design.currentVersionID.map { "\($0)" }
-            )
+                historyHeadID: design.history.headID,
+                mainCompositeVersionID: design.currentVersionID
+            ))
+        }
 
-            return Output.Result(kind: .history, content: resultContent)
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return MachineContent(
+                action: outcome.value.action,
+                historyHeadID: outcome.value.historyHeadID?.stringValue,
+                mainCompositeVersionID: outcome.value.mainCompositeVersionID?.stringValue
+            )
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            return historyReportText(outcome.value)
         }
 
         private func validateTargetOptions() throws (ToolError) {
@@ -118,7 +140,7 @@ extension PoieticTool {
 }
 
 extension PoieticTool {
-    struct Redo: StructuredOutputCommand {
+    struct Redo: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(
                 abstract: "Redo the last undone change or return to a selected history point"
@@ -126,9 +148,6 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
 
         @Option(name: [.customLong("composite-version")],
                 help: "Composite version ID to redo to. The nearest history point selecting the version is used.")
@@ -138,8 +157,11 @@ extension PoieticTool {
                 help: "History point ID to redo to.")
         var historyPointReference: String?
 
-        mutating func perform() throws -> Output.Result<HistoryPayload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        typealias Value = PoieticTool.HistoryOutcome
+        typealias MachineContent = PoieticTool.HistoryMachineContent
+
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let design = session.design
 
             if !design.canRedo {
@@ -173,13 +195,25 @@ extension PoieticTool {
 
             try session.save()
 
-            let resultContent = PoieticTool.HistoryPayload(
+            return Outcome(value: HistoryOutcome(
                 action: "redo",
-                historyHeadID: design.history.headID.map { "\($0)" },
-                mainCompositeVersionID: design.currentVersionID.map { "\($0)" }
-            )
+                historyHeadID: design.history.headID,
+                mainCompositeVersionID: design.currentVersionID
+            ))
+        }
 
-            return Output.Result(kind: .history, content: resultContent)
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return MachineContent(
+                action: outcome.value.action,
+                historyHeadID: outcome.value.historyHeadID?.stringValue,
+                mainCompositeVersionID: outcome.value.mainCompositeVersionID?.stringValue
+            )
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            return historyReportText(outcome.value)
         }
 
         private func validateTargetOptions() throws (ToolError) {
@@ -191,5 +225,3 @@ extension PoieticTool {
         }
     }
 }
-
-

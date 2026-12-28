@@ -19,7 +19,7 @@ let ParameterResolutionSystems: [System.Type] = [
 ]
 
 extension PoieticTool {
-    struct AutoParameters: StructuredOutputCommand {
+    struct AutoParameters: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(
                 commandName: "auto-parameters",
@@ -28,38 +28,20 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
 
         @OptionGroup var options: EditOptions
 
-        struct Payload: Encodable, OutputTextPresentable {
+        struct AutoParametersOutcome {
             let added: Int
             let removed: Int
             let missingUnnamed: Int
-            let compositeVersionID: String?
-
-            var outputText: String {
-                if added == 0 && removed == 0 {
-                    if missingUnnamed == 0 {
-                        return "All parameter connections seem to be ok."
-                    }
-                    return "No parameter changes."
-                }
-                return "Added \(added) edges and removed \(removed) edges."
-            }
-
-            enum CodingKeys: String, CodingKey {
-                case added
-                case removed
-                case missingUnnamed = "missing_unnamed"
-                case compositeVersionID = "composite_version_id"
-            }
+            let edit: Output.CompositeEditResult
         }
+        typealias Value = AutoParametersOutcome
+        typealias MachineContent = Output.CompositeEditResult
         
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             try session.setVersion(options.deriveRef)
             let draft = try session.createDraft(deriving: options.deriveRef)
             let world = session.world
@@ -70,6 +52,7 @@ extension PoieticTool {
                 throw ToolError.internalError("No parameter proposal created")
             }
 
+            // TODO: Add edge details and missing-connection warnings to the machine result
             for id in proposal.missingUnnamed {
                 let object = draft[id]
                 let name = object?.name ?? "(unnamed)"
@@ -79,7 +62,7 @@ extension PoieticTool {
 
             
             for id in proposal.toRemove {
-                if outputOptions.verbose,
+                if context.outputOptions.verbose,
                    let object = draft[id],
                    case .edge(let origin, let target) = object.topology
                 {
@@ -93,7 +76,7 @@ extension PoieticTool {
                 let edge = draft.createEdge(StockFlowDomain.Types.Parameter,
                                             origin: edgeProposal.origin,
                                             target: edgeProposal.target)
-                if outputOptions.verbose {
+                if context.outputOptions.verbose {
                     let originName = draft[edgeProposal.origin]?.name ?? "(unnamed)"
                     let targetName = draft[edgeProposal.target]?.name ?? "(unnamed)"
                     infoPrint("Connected parameter \(originName) (\(edgeProposal.origin)) to \(targetName) (\(edgeProposal.target)), edge: \(edge.objectID)")
@@ -101,22 +84,39 @@ extension PoieticTool {
             }
             
 
-            let versionID: String?
+            let versionID: CompositeVersionID?
             if proposal.isEmpty {
                 versionID = nil
             }
             else {
                 try session.save(appendHistory: options.appendHistory)
-                versionID = draft.id.stringValue
+                versionID = draft.id
             }
 
-            return Output.Result(
-                kind: .editResult,
-                content: Payload(added: proposal.toAdd.count,
-                                 removed: proposal.toRemove.count,
-                                 missingUnnamed: proposal.missingUnnamed.count,
-                                 compositeVersionID: versionID)
-            )
+            let edit = Output.CompositeEditResult(draft: draft, newVersion: versionID)
+            return Outcome(value: AutoParametersOutcome(
+                added: proposal.toAdd.count,
+                removed: proposal.toRemove.count,
+                missingUnnamed: proposal.missingUnnamed.count,
+                edit: edit
+            ))
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return outcome.value.edit
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            let value = outcome.value
+            if value.added == 0 && value.removed == 0 {
+                if value.missingUnnamed == 0 {
+                    return "All parameter connections seem to be ok."
+                }
+                return "No parameter changes."
+            }
+            return "Added \(value.added) edges and removed \(value.removed) edges."
         }
     }
 

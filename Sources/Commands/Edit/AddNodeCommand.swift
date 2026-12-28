@@ -15,7 +15,7 @@ import PoieticFlows
 // TODO: Add option to specify object ID
 
 extension PoieticTool {
-    struct Add: StructuredOutputCommand {
+    struct Add: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(
                 commandName: "add",
@@ -30,9 +30,6 @@ poietic edit add FlowRate name=expenses formula=50
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
 
         @OptionGroup var options: EditOptions
 
@@ -42,22 +39,16 @@ poietic edit add FlowRate name=expenses formula=50
         @Argument(help: "Attributes to be set in form 'attribute=value'")
         var attributeAssignments: [String] = []
 
-        struct Payload: Encodable, OutputTextPresentable {
-            let objectID: String
-            let compositeVersionID: String
-
-            var outputText: String {
-                "Created object \(objectID) in composite version \(compositeVersionID)"
-            }
-
-            enum CodingKeys: String, CodingKey {
-                case objectID = "object_id"
-                case compositeVersionID = "composite_version_id"
-            }
+        struct CreatedObjectOutcome {
+            let objectID: ObjectID
+            let compositeVersionID: CompositeVersionID
+            let edit: Output.CompositeEditResult
         }
+        typealias Value = CreatedObjectOutcome
+        typealias MachineContent = Output.CompositeEditResult
 
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let trans = try session.createDraft(deriving: options.deriveRef)
 
             guard let type = StockFlowDomain.StockFlowMetamodel.objectType(name: typeName) else {
@@ -89,11 +80,20 @@ poietic edit add FlowRate name=expenses formula=50
 
             try session.save(appendHistory: options.appendHistory)
 
-            return Output.Result(
-                kind: .editResult,
-                content: Payload(objectID: object.objectID.stringValue,
-                                 compositeVersionID: trans.id.stringValue)
-            )
+            let edit = Output.CompositeEditResult(draft: trans, newVersion: trans.id)
+            return Outcome(value: CreatedObjectOutcome(objectID: object.objectID,
+                                                      compositeVersionID: trans.id,
+                                                      edit: edit))
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return outcome.value.edit
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            "Created object \(outcome.value.objectID.stringValue) in composite version \(outcome.value.compositeVersionID.stringValue)"
         }
     }
 }

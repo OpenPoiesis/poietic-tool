@@ -35,7 +35,7 @@ enum AlignmentMode: String, CaseIterable, ExpressibleByArgument {
 }
 
 extension PoieticTool {
-    struct Align: StructuredOutputCommand {
+    struct Align: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(
                 abstract: "Align objects on canvas"
@@ -43,9 +43,6 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
 
         @OptionGroup var options: EditOptions
 
@@ -58,25 +55,15 @@ extension PoieticTool {
         @Argument(help: "Objects to be aligned")
         var references: [String]
 
-        struct Payload: Encodable, OutputTextPresentable {
+        struct AlignOutcome {
             let count: Int
-            let compositeVersionID: String?
-
-            var outputText: String {
-                if count == 0 {
-                    return "No objects to align"
-                }
-                return "Aligned \(count) object\(count == 1 ? "" : "s")"
-            }
-
-            enum CodingKeys: String, CodingKey {
-                case count
-                case compositeVersionID = "composite_version_id"
-            }
+            let edit: Output.CompositeEditResult
         }
+        typealias Value = AlignOutcome
+        typealias MachineContent = Output.CompositeEditResult
         
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let draft = try session.createDraft(deriving: options.deriveRef)
 
             var objects: [ObjectDraft] = []
@@ -93,11 +80,21 @@ extension PoieticTool {
             try session.save(appendHistory: options.appendHistory)
 
             let count = objects.filter { $0.position != nil }.count
-            return Output.Result(
-                kind: .editResult,
-                content: Payload(count: count,
-                                 compositeVersionID: draft.id.stringValue)
-            )
+            let edit = Output.CompositeEditResult(draft: draft, newVersion: draft.id)
+            return Outcome(value: AlignOutcome(count: count, edit: edit))
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return outcome.value.edit
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            if outcome.value.count == 0 {
+                return "No objects to align"
+            }
+            return "Aligned \(outcome.value.count) object\(outcome.value.count == 1 ? "" : "s")"
         }
     }
 }

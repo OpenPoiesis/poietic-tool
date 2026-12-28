@@ -39,8 +39,8 @@ extension PoieticTool {
         @Argument(help: "Path to a design or an extracted design fragment")
         var fileName: String
 
-        typealias Value = CompositeVersionID
-        typealias MachineContent = Output.PersistentID
+        typealias Value = Output.CompositeEditResult
+        typealias MachineContent = Output.CompositeEditResult
         
         mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
             let session = try context.openDesign(at: globalOptions.designLocation)
@@ -65,17 +65,31 @@ extension PoieticTool {
 
             try session.save(appendHistory: options.appendHistory)
 
-            return Outcome(value: draft.id)
+            let edit = Output.CompositeEditResult(draft: draft, newVersion: draft.id)
+            return Outcome(value: edit)
         }
 
         func machineContent(for outcome: Outcome<Value>,
                             in context: ExecutionContext) -> MachineContent {
-            return Output.PersistentID(id: outcome.value.stringValue)
+            return outcome.value
         }
 
         func humanReport(for outcome: Outcome<Value>,
                          in context: ExecutionContext) -> any HumanReport {
-            return "Imported design into composite version \(outcome.value.stringValue)"
+            let value = outcome.value
+            let version = value.newVersion ?? "(none)"
+            let count = value.addedObjects.count
+            let summary = "Imported design into composite version \(version): \(count) object\(count == 1 ? "" : "s") added"
+
+            guard context.outputOptions.verbose else {
+                return summary
+            }
+            return CustomReport { output in
+                output.printLine(summary)
+                if !value.addedObjects.isEmpty {
+                    output.printLine("Added: \(value.addedObjects.joined(separator: ", "))")
+                }
+            }
         }
     }
 }

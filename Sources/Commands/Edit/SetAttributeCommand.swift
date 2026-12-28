@@ -12,7 +12,7 @@ import PoieticCore
 // TODO: Add import from JSON for multiple attributes and objects
 
 extension PoieticTool {
-    struct SetAttributes: StructuredOutputCommand {
+    struct SetAttributes: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(
                 commandName: "set",
@@ -32,9 +32,6 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
 
         @OptionGroup var options: EditOptions
 
@@ -44,21 +41,13 @@ extension PoieticTool {
         @Argument(help: "Attributes to set in form: attribute=value")
         var assignments: [String]
 
-        struct Payload: Encodable, OutputTextPresentable {
-            let objectID: String
-            let compositeVersionID: String
+        struct AttributesOutcome {
+            let objectID: ObjectID
             let attributes: [String]
-
-            var outputText: String {
-                "Attributes set in object \(objectID): \(attributes.joined(separator: ", "))"
-            }
-
-            enum CodingKeys: String, CodingKey {
-                case objectID = "object_id"
-                case compositeVersionID = "composite_version_id"
-                case attributes
-            }
+            let edit: Output.CompositeEditResult
         }
+        typealias Value = AttributesOutcome
+        typealias MachineContent = Output.CompositeEditResult
 
         mutating func validate() throws {
             guard !assignments.isEmpty else {
@@ -66,8 +55,8 @@ extension PoieticTool {
             }
         }
 
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let draft = try session.createDraft(deriving: options.deriveRef)
 
             guard let object = draft.object(stringReference: reference) else {
@@ -93,12 +82,20 @@ extension PoieticTool {
 
             try session.save(appendHistory: options.appendHistory)
 
-            return Output.Result(
-                kind: .editResult,
-                content: Payload(objectID: object.objectID.stringValue,
-                                 compositeVersionID: draft.id.stringValue,
-                                 attributes: names)
-            )
+            let edit = Output.CompositeEditResult(draft: draft, newVersion: draft.id)
+            return Outcome(value: AttributesOutcome(objectID: object.objectID,
+                                                    attributes: names,
+                                                    edit: edit))
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return outcome.value.edit
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            "Attributes set in object \(outcome.value.objectID.stringValue): \(outcome.value.attributes.joined(separator: ", "))"
         }
     }
 }

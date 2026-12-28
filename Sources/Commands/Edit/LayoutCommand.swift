@@ -25,7 +25,7 @@ enum LayoutType: String, CaseIterable, ExpressibleByArgument{
 
 
 extension PoieticTool {
-    struct Layout: StructuredOutputCommand {
+    struct Layout: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(
                 abstract: "Lay out objects"
@@ -33,9 +33,6 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
 
         @OptionGroup var options: EditOptions
 
@@ -45,25 +42,15 @@ extension PoieticTool {
         @Argument(help: "IDs of objects to be laid out. If not specified, then lay out all with position attribute or with DiagramBlock trait.")
         var references: [String] = []
 
-        struct Payload: Encodable, OutputTextPresentable {
+        struct LayoutOutcome {
             let count: Int
-            let compositeVersionID: String?
-
-            var outputText: String {
-                if count == 0 {
-                    return "No objects to lay out"
-                }
-                return "Laid out \(count) object\(count == 1 ? "" : "s")"
-            }
-
-            enum CodingKeys: String, CodingKey {
-                case count
-                case compositeVersionID = "composite_version_id"
-            }
+            let edit: Output.CompositeEditResult
         }
+        typealias Value = LayoutOutcome
+        typealias MachineContent = Output.CompositeEditResult
         
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let draft = try session.createDraft(deriving: options.deriveRef)
 
             var objects: [ObjectDraft] = []
@@ -86,10 +73,8 @@ extension PoieticTool {
             }
             
             guard objects.count > 0 else {
-                return Output.Result(
-                    kind: .editResult,
-                    content: Payload(count: 0, compositeVersionID: nil)
-                )
+                let edit = Output.CompositeEditResult(draft: draft, newVersion: nil)
+                return Outcome(value: LayoutOutcome(count: 0, edit: edit))
             }
             
             let center = Point(200.0, 200.0)
@@ -107,11 +92,21 @@ extension PoieticTool {
             
             try session.save(appendHistory: options.appendHistory)
 
-            return Output.Result(
-                kind: .editResult,
-                content: Payload(count: objects.count,
-                                 compositeVersionID: draft.id.stringValue)
-            )
+            let edit = Output.CompositeEditResult(draft: draft, newVersion: draft.id)
+            return Outcome(value: LayoutOutcome(count: objects.count, edit: edit))
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return outcome.value.edit
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            if outcome.value.count == 0 {
+                return "No objects to lay out"
+            }
+            return "Laid out \(outcome.value.count) object\(outcome.value.count == 1 ? "" : "s")"
         }
     }
 }

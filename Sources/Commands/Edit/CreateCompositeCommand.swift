@@ -12,7 +12,7 @@ import PoieticFlows
 // TODO: Add import
 
 extension PoieticTool {
-    struct CreateComposite: StructuredOutputCommand {
+    struct CreateComposite: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(
                 commandName: "create-composite",
@@ -27,9 +27,6 @@ Create a new composite:
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
 
         @Flag(name: [.customLong("set-main")], inversion: .prefixedNo,
               help: "Set newly created composite as main")
@@ -38,13 +35,17 @@ Create a new composite:
         @Option(name: [.customLong("id")], help: "Create a composite with given id")
         var requestedID: String?
 
-        struct Payload: Encodable, OutputTextPresentable {
+        struct CreatedCompositeOutcome {
+            let compositeID: CompositeID
+            let versionID: CompositeVersionID
+        }
+        typealias Value = CreatedCompositeOutcome
+
+        struct MachineContent: OutputContent {
+            var kind: Output.ContentKind { .editResult }
+
             let compositeID: String
             let versionID: String
-
-            var outputText: String {
-                "Created composite \(compositeID), version \(versionID)"
-            }
 
             enum CodingKeys: String, CodingKey {
                 case compositeID = "composite_id"
@@ -52,8 +53,8 @@ Create a new composite:
             }
         }
 
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let design = session.design
 
             let transaction = session.createOrReuseTransaction()
@@ -72,20 +73,29 @@ Create a new composite:
                 draft = transaction.createComposite()
             }
 
-            // The main root can only be set after the composite exists. Commit first, then set
-            // the optional main root, then persist. This explicit split is intentionally not
-            // folded into save().
             try session.commit()
             if setMain {
                 design.setMain(composite: draft.compositeID)
             }
             try session.persist()
 
-            return Output.Result(
-                kind: .editResult,
-                content: Payload(compositeID: draft.compositeID.stringValue,
-                                 versionID: draft.id.stringValue)
+            return Outcome(value: CreatedCompositeOutcome(
+                compositeID: draft.compositeID,
+                versionID: draft.id
+            ))
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return MachineContent(
+                compositeID: outcome.value.compositeID.stringValue,
+                versionID: outcome.value.versionID.stringValue
             )
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            "Created composite \(outcome.value.compositeID.stringValue), version \(outcome.value.versionID.stringValue)"
         }
     }
 }

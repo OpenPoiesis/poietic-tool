@@ -11,7 +11,7 @@ import PoieticCore
 // TODO: Add possibility of using multiple references
 
 extension PoieticTool {
-    struct Remove: StructuredOutputCommand {
+    struct Remove: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(
                 abstract: "Remove an object – a node or a connection"
@@ -19,37 +19,22 @@ extension PoieticTool {
 
         @OptionGroup var globalOptions: Options
         @OptionGroup var outputOptions: OutputOptions
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
 
         @OptionGroup var options: EditOptions
 
         @Argument(help: "ID of an object to be removed")
         var reference: String
 
-        struct Payload: Encodable, OutputTextPresentable {
-            let objectID: String
-            let cascadedObjectIDs: [String]
-            let compositeVersionID: String
-
-            var outputText: String {
-                var lines = ["Removed object \(objectID)"]
-                if !cascadedObjectIDs.isEmpty {
-                    lines.append("Removed cascading: \(cascadedObjectIDs.joined(separator: ", "))")
-                }
-                return lines.joined(separator: "\n")
-            }
-
-            enum CodingKeys: String, CodingKey {
-                case objectID = "object_id"
-                case cascadedObjectIDs = "cascaded_object_ids"
-                case compositeVersionID = "composite_version_id"
-            }
+        struct RemovedObjectOutcome {
+            let objectID: ObjectID
+            let cascadedObjectIDs: [ObjectID]
+            let edit: Output.CompositeEditResult
         }
-        
-        mutating func perform() throws -> Output.Result<Payload> {
-            let session = try DesignSession(location: globalOptions.designLocation)
+        typealias Value = RemovedObjectOutcome
+        typealias MachineContent = Output.CompositeEditResult
+
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            let session = try context.openDesign(at: globalOptions.designLocation)
             let draft = try session.createDraft(deriving: options.deriveRef)
 
             guard let object = draft.object(stringReference: reference) else {
@@ -63,14 +48,32 @@ extension PoieticTool {
             let cascaded = removed
                 .filter { $0 != object.objectID }
                 .sorted { $0.rawValue < $1.rawValue }
-                .map { $0.stringValue }
 
-            return Output.Result(
-                kind: .editResult,
-                content: Payload(objectID: object.objectID.stringValue,
-                                 cascadedObjectIDs: cascaded,
-                                 compositeVersionID: draft.id.stringValue)
-            )
+            let edit = Output.CompositeEditResult(draft: draft, newVersion: draft.id)
+            return Outcome(value: RemovedObjectOutcome(
+                objectID: object.objectID,
+                cascadedObjectIDs: cascaded,
+                edit: edit
+            ))
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent {
+            return outcome.value.edit
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            let value = outcome.value
+            return CustomReport { output in
+                output.printLine("Removed object \(value.objectID.stringValue)")
+                if !value.cascadedObjectIDs.isEmpty {
+                    let ids = value.cascadedObjectIDs
+                        .map { $0.stringValue }
+                        .joined(separator: ", ")
+                    output.printLine("Removed cascading: \(ids)")
+                }
+            }
         }
     }
 }
