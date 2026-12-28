@@ -5,6 +5,8 @@
 //  Created by Stefan Urbanek on 26/12/2026.
 //
 
+import Foundation
+
 extension Output {
     /// A reference to an output artefact.
     ///
@@ -24,4 +26,13 @@ extension Output {
 
 extension Output.Artefact: OutputContent {
     var kind: Output.ContentKind { .artefact }
+}
+
+extension Output.Artefact {
+    /// Create an artefact reference for a file.
+    init(identifier: String, format: String, filePath: String) {
+        self.init(identifier: identifier,
+                  format: format,
+                  url: URL(fileURLWithPath: filePath).absoluteString)
+    }
 }

@@ -25,16 +25,12 @@ extension VariableNameFormat: ExpressibleByArgument {
 }
 
 extension PoieticTool {
-    struct Run: StructuredOutputCommand {
+    struct Run: ProjectedOutcomeCommand {
         static let configuration
             = CommandConfiguration(abstract: "Run the simulation and generate output")
 
         @OptionGroup var options: Options
         @OptionGroup var outputOptions: OutputOptions
-
-        var outputMode: OutputMode {
-            return outputOptions.jsonResponse ? .json : .text
-        }
 
         @Option(name: [.customLong("start-time")],
                 help: "Initial time, overrides design-specified initial time")
@@ -98,22 +94,11 @@ extension PoieticTool {
                 help: "Output path. Default or '-' is standard output. With --json, a file path is required unless --inline-result is used.")
         var outputPath: String?
 
-        enum Payload: Encodable {
-            case file(Output.FileReference)
-            case inline(Output.SimulationResult)
+        typealias Value = Output.SimulationResult?
+        typealias MachineContent = Output.SimulationResult
 
-            func encode(to encoder: any Encoder) throws {
-                switch self {
-                case .file(let output):
-                    try output.encode(to: encoder)
-                case .inline(let content):
-                    try content.encode(to: encoder)
-                }
-            }
-        }
-
-        mutating func perform() throws -> Output.Result<Payload> {
-            try validateOutputOptions()
+        mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
+            try validateOutputOptions(consumer: context.consumer)
 
             let session = try DesignSession(location: options.designLocation)
             try session.setVersion(compositeRef)
@@ -214,9 +199,10 @@ extension PoieticTool {
                     world: world,
                     nameFormat: nameFormat
                 )
-                return Output.Result(kind: .simulation,
-                                     content: .inline(content))
+                return Outcome(value: content)
             }
+
+            var artefacts: [Output.Artefact] = []
 
             switch contentFormat {
             case .csv:
@@ -231,14 +217,29 @@ extension PoieticTool {
                 catch {
                     throw ToolError.unableToWrite(URL(fileURLWithPath: contentPath), error)
                 }
+                if contentPath != "-" {
+                    artefacts = [
+                        Output.Artefact(identifier: "simulation",
+                                        format: "csv",
+                                        filePath: contentPath)
+                    ]
+                }
             case .gnuplot:
                 let writer = GNUPlotBundleWriter()
                 let coalescedPath = contentPath == "-" ? "." : contentPath
                 do {
-                    try writer.write(result: result,
-                                     toPath: coalescedPath,
-                                     nameFormat: nameFormat,
-                                     world: world)
+                    let files = try writer.write(result: result,
+                                                 toPath: coalescedPath,
+                                                 nameFormat: nameFormat,
+                                                 world: world)
+                    artefacts = files.map { path in
+                        let url = URL(fileURLWithPath: path)
+                        return Output.Artefact(
+                            identifier: url.deletingPathExtension().lastPathComponent,
+                            format: url.pathExtension,
+                            url: url.absoluteString
+                        )
+                    }
                 }
                 catch let error as ToolError {
                     throw error
@@ -254,23 +255,39 @@ extension PoieticTool {
                     nameFormat: nameFormat
                 )
                 try writeSimulationContent(content, to: contentPath)
+                if contentPath != "-" {
+                    artefacts = [
+                        Output.Artefact(identifier: "simulation",
+                                        format: "json",
+                                        filePath: contentPath)
+                    ]
+                }
             }
 
-            if outputMode == .json {
-                return Output.Result(
-                    kind: .simulation,
-                    content: .file(Output.FileReference(path: contentPath,
-                                                     format: contentFormat.rawValue))
-                )
+            return Outcome(value: nil, artefacts: artefacts)
+        }
+
+        func machineContent(for outcome: Outcome<Value>,
+                            in context: ExecutionContext) -> MachineContent? {
+            return outcome.value
+        }
+
+        func humanReport(for outcome: Outcome<Value>,
+                         in context: ExecutionContext) -> any HumanReport {
+            guard !outcome.artefacts.isEmpty else {
+                return CustomReport { _ in }
             }
-            else {
-                return Output.Result(status: .ok)
+            return CustomReport { output in
+                for artefact in outcome.artefacts {
+                    let path = URL(string: artefact.url)?.path ?? artefact.url
+                    output.printLine("Wrote \(artefact.format.uppercased()) to \(path)")
+                }
             }
         }
 
-        private func validateOutputOptions() throws {
+        private func validateOutputOptions(consumer: OutputConsumer) throws {
             if inlineResult {
-                guard outputMode == .json else {
+                guard consumer == .machine else {
                     throw ToolError.invalidOption(
                         "inline-result",
                         "--inline-result requires --json"
@@ -289,7 +306,7 @@ extension PoieticTool {
                     )
                 }
             }
-            else if outputMode == .json {
+            else if consumer == .machine {
                 guard let outputPath else {
                     throw ToolError.invalidOption(
                         "output",

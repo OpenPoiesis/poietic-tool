@@ -44,7 +44,7 @@ class GNUPlotBundleWriter {
         self.dataFileName = dataFileName
     }
     
-    func write(result: SimulationResult, toPath path: String, nameFormat: VariableNameFormat, world: World) throws {
+    func write(result: SimulationResult, toPath path: String, nameFormat: VariableNameFormat, world: World) throws -> [String] {
         guard let plan: SimulationPlan = world.singleton() else {
             throw ToolError.internalError("No simulation plan")
         }
@@ -55,6 +55,7 @@ class GNUPlotBundleWriter {
 
         let csvPath = path + "/" + dataFileName
         try writeCSV(path: csvPath, view: view, nameFormat: nameFormat, world: world)
+        var writtenFiles: [String] = [csvPath]
 
         for (entity, chart) in world.query(Chart.self) {
             let name = chart.label ?? "unnamed_\(entity.runtimeID)"
@@ -69,7 +70,11 @@ class GNUPlotBundleWriter {
                 continue
             }
             try data.write(to: URL(filePath: gnuplotCommandPath))
+            writtenFiles.append(gnuplotCommandPath)
         }
+        // Keep the order of chart scripts stable for callers and result
+        // artefacts. The data file stays first.
+        return [writtenFiles[0]] + writtenFiles.dropFirst().sorted()
     }
     func chartCommand(entity: RuntimeEntity, chart: Chart, name: String, result: SimulationResult) -> String {
         

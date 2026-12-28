@@ -65,3 +65,7 @@ extension Output {
                                        columns: columns)
     }
 }
+
+extension Output.SimulationResult: OutputContent {
+    var kind: Output.ContentKind { .simulation }
+}
