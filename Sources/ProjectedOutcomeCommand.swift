@@ -53,7 +53,6 @@ extension Outcome where Value == Void {
 }
 
 
-// TODO: New
 protocol OutputContent: Encodable {
     var kind: Output.ContentKind { get }
 }

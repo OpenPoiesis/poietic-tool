@@ -73,6 +73,25 @@ enum DesignMetricValue: Sendable {
     case id(PersistentID)
     case idList([PersistentID])
     case idMap([String: PersistentID])
+    
+    var displayText: String {
+        switch self {
+        case .int(let value):
+            return String(value)
+        case .double(let value):
+            return String(value)
+        case .string(let value):
+            return value
+        case .id(let value):
+            return value.stringValue
+        case .idList(let values):
+            return "[" + values.map { $0.stringValue }.joined(separator: ", ") + "]"
+        case .idMap(let values):
+            return values.keys.sorted().map { key in
+                "\(key):\(values[key]!.stringValue)"
+            }.joined(separator: " ")
+        }
+    }
 }
 
 extension DesignMetricValue: Encodable {

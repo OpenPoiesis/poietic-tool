@@ -13,9 +13,7 @@ extension Output {
     /// The same type is used for all entity kinds: composites, composite
     /// versions, objects, object versions, history points, and so on. The
     /// field name identifies the kind of identity.
-    struct PersistentID: OutputContent, Hashable, Sendable, CustomStringConvertible {
-        var kind: Output.ContentKind { .persistentID }
-
+    struct PersistentID: Encodable, Hashable, Sendable, CustomStringConvertible {
         private let rawValue: String
 
         init(_ rawValue: String) {

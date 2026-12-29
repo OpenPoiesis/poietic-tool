@@ -2,9 +2,6 @@
 //  Result.swift
 //  poietic
 //
-//  Draft foreign interface for machine-readable command results.
-//  Not integrated yet. See dev/active/Tool-Foreign-Interface.md.
-//
 
 extension Output {
     /// Version of the command-result JSON contract.
@@ -31,24 +28,18 @@ extension Output {
     /// more than one command. The vocabulary is kept small and grows only when
     /// a payload is actually needed.
     public enum ContentKind: String, Encodable, Sendable {
-        case selection
         case object
-        case objects
         case pseudoEquations = "pseudo_equations"
         case metamodel
         case objectType = "object_type"
         case features
-        case design
         case validation
         case editResult = "edit_result"
         case simulation
-        case diagram
         
         // TODO: Revisited, new or confirmed content kinds
         // Generic
-        case persistentID = "persistent_id"
         case persistentIDList = "persistent_id_list"
-        case artefact
 
         // Specific - Design
         case designInfo = "design_info"

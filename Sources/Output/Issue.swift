@@ -2,9 +2,6 @@
 //  Issue.swift
 //  poietic
 //
-//  Draft foreign interface for design issues. Not integrated yet.
-//  See dev/active/Tool-Foreign-Interface.md.
-//
 
 import PoieticCore
 

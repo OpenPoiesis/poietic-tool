@@ -2,9 +2,6 @@
 //  Error.swift
 //  poietic
 //
-//  Draft foreign interface for command failures. Not integrated yet.
-//  See dev/active/Tool-Foreign-Interface.md.
-//
 
 extension Output {
     /// A failure of the command itself, as opposed to a design issue.

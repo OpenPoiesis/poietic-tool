@@ -11,9 +11,6 @@ extension Output {
     /// A reference to an output artefact.
     ///
     struct Artefact: Encodable {
-        // Used as command content now. It may later become part of the response
-        // envelope as well, for commands that produce more than one artefact.
-
         /// Identifier of the artefact for referencing it from other places in
         /// the tool outcome.
         let identifier: String
@@ -22,10 +19,6 @@ extension Output {
         /// A valid URL string pointing to the artefact.
         let url: String
     }
-}
-
-extension Output.Artefact: OutputContent {
-    var kind: Output.ContentKind { .artefact }
 }
 
 extension Output.Artefact {

@@ -12,9 +12,7 @@ extension Output {
     ///
     /// The object lists are a content difference between the original and the
     /// new version, not an operation log.
-    struct CompositeEditResult: OutputContent {
-        var kind: Output.ContentKind { .editResult }
-
+    struct CompositeEditResult: Encodable {
         let composite: PersistentID
         let originalVersion: PersistentID?
         /// Composite version created by the edit.

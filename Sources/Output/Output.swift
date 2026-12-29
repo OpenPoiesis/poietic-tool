@@ -10,10 +10,3 @@
 ///
 public enum Output {}
 
-extension Output {
-    /// A reference to a file containing command output content.
-    struct FileReference: Encodable {
-        let path: String
-        let format: String
-    }
-}

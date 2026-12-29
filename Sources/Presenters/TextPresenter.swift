@@ -7,59 +7,6 @@
 
 import Foundation
 
-@available(*, deprecated, message: "Not used in ProjectedOutcomeCommand")
-protocol OutputTextPresentable {
-    var outputText: String { get }
-}
-
-@available(*, deprecated, message: "Not used in ProjectedOutcomeCommand")
-struct TextPresenter: OutputPresenter {
-    let verbose: Bool
-
-    init(verbose: Bool = false) {
-        self.verbose = verbose
-    }
-
-    func present<T: Encodable>(_ result: Output.Result<T>) throws {
-        if let error = result.error {
-            presentError(error)
-            if !result.issues.isEmpty {
-                errorPrint("")
-            }
-        }
-
-        if let content = result.content {
-            if let payload = content.data as? OutputTextPresentable {
-                print(payload.outputText)
-            }
-            else {
-                // TODO: decide how human presentation is provided for content kinds without text.
-                print("TODO: text presentation for \(content.kind.rawValue)")
-            }
-        }
-
-        if !result.issues.isEmpty {
-            presentIssues(result.issues)
-        }
-    }
-
-    private func presentError(_ error: Output.Error) {
-        if verbose {
-            errorPrint("Error[\(error.code)]: \(error.message)")
-            for hint in error.hints {
-                errorPrint("    hint: \(hint)")
-            }
-        }
-        else {
-            errorPrint("Error: \(error.message)")
-        }
-    }
-
-    private func presentIssues(_ issues: [Output.Issue], title: String = "Design issues") {
-        errorPrint(TextIssueFormatter(verbose: verbose, title: title).render(issues))
-    }
-}
-
 /// Human-readable rendering of the design issue list.
 ///
 /// Issues are grouped by their design object. The object header uses the same
