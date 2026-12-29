@@ -33,7 +33,6 @@ extension PoieticTool {
 
         struct AutoParametersOutcome {
             let diagnostics: Output.ParameterDiagnostics
-            let change: Output.Change
         }
         typealias Value = AutoParametersOutcome
         typealias MachineContent = Output.ParameterDiagnostics
@@ -94,10 +93,8 @@ extension PoieticTool {
                 missingUnnamed: proposal.missingUnnamed.map { Output.PersistentID($0) }
             )
             let change = Output.Change(draft: draft, session: session, newVersion: versionID)
-            return Outcome(value: AutoParametersOutcome(
-                diagnostics: diagnostics,
-                change: change
-            ))
+            return Outcome(value: AutoParametersOutcome(diagnostics: diagnostics),
+                           changes: change)
         }
 
         func machineContent(for outcome: Outcome<Value>,
@@ -105,15 +102,10 @@ extension PoieticTool {
             return outcome.value.diagnostics
         }
 
-        func changes(for outcome: Outcome<Value>,
-                     in context: ExecutionContext) -> Output.Change? {
-            return outcome.value.change
-        }
-
         func humanReport(for outcome: Outcome<Value>,
                          in context: ExecutionContext) -> any HumanReport {
             let value = outcome.value
-            let result = value.change.compositeVersions.first
+            let result = outcome.changes?.compositeVersions.first
             let added = result?.addedObjects.count ?? 0
             let removed = result?.removedObjects.count ?? 0
             let missingUnnamed = value.diagnostics.missingUnnamed.count

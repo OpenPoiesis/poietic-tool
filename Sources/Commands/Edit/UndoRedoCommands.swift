@@ -32,7 +32,7 @@ extension PoieticTool {
         let mainCompositeVersionID: CompositeVersionID?
     }
 
-    struct HistoryMachineContent: OutputContent {
+    struct HistoryMachineContent: MachinePayload {
         var kind: Output.ContentKind { .history }
 
         let action: String

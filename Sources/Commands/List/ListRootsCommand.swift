@@ -25,7 +25,7 @@ extension PoieticTool {
         }
         typealias Value = [RootEntry]
 
-        struct MachineContent: OutputContent {
+        struct MachineContent: MachinePayload {
             var kind: Output.ContentKind { .roots }
 
             struct Root: Encodable {

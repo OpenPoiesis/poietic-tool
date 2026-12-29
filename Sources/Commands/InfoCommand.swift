@@ -22,7 +22,7 @@ extension PoieticTool {
 
         typealias Value = [String: DesignMetricValue]
 
-        struct MachineContent: OutputContent {
+        struct MachineContent: MachinePayload {
             var kind: Output.ContentKind { .designInfo }
 
             let values: [String: DesignMetricValue]

@@ -44,7 +44,6 @@ extension PoieticTool {
 
         struct LayoutOutcome {
             let count: Int
-            let change: Output.Change
         }
         typealias Value = LayoutOutcome
         
@@ -73,7 +72,7 @@ extension PoieticTool {
             
             guard objects.count > 0 else {
                 let change = Output.Change(draft: draft, session: session, newVersion: nil)
-                return Outcome(value: LayoutOutcome(count: 0, change: change))
+                return Outcome(value: LayoutOutcome(count: 0), changes: change)
             }
             
             let center = Point(200.0, 200.0)
@@ -92,12 +91,7 @@ extension PoieticTool {
             try session.save(appendHistory: options.appendHistory)
 
             let change = Output.Change(draft: draft, session: session, newVersion: draft.id)
-            return Outcome(value: LayoutOutcome(count: objects.count, change: change))
-        }
-
-        func changes(for outcome: Outcome<Value>,
-                     in context: ExecutionContext) -> Output.Change? {
-            return outcome.value.change
+            return Outcome(value: LayoutOutcome(count: objects.count), changes: change)
         }
 
         func humanReport(for outcome: Outcome<Value>,

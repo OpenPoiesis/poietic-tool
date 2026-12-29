@@ -27,7 +27,7 @@ extension PoieticTool {
         }
         typealias Value = RemoveCompositeOutcome
 
-        struct MachineContent: OutputContent {
+        struct MachineContent: MachinePayload {
             var kind: Output.ContentKind { .editResult }
 
             let count: Int

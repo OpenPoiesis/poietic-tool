@@ -57,7 +57,6 @@ extension PoieticTool {
 
         struct AlignOutcome {
             let count: Int
-            let change: Output.Change
         }
         typealias Value = AlignOutcome
         
@@ -80,12 +79,7 @@ extension PoieticTool {
 
             let count = objects.filter { $0.position != nil }.count
             let change = Output.Change(draft: draft, session: session, newVersion: draft.id)
-            return Outcome(value: AlignOutcome(count: count, change: change))
-        }
-
-        func changes(for outcome: Outcome<Value>,
-                     in context: ExecutionContext) -> Output.Change? {
-            return outcome.value.change
+            return Outcome(value: AlignOutcome(count: count), changes: change)
         }
 
         func humanReport(for outcome: Outcome<Value>,

@@ -7,7 +7,7 @@
 
 extension Output {
     /// Diagnostics from automatic parameter connection resolution.
-    struct ParameterDiagnostics: OutputContent {
+    struct ParameterDiagnostics: MachinePayload {
         var kind: Output.ContentKind { .parameterDiagnostics }
 
         /// Formula-less nodes that require a parameter input but have no

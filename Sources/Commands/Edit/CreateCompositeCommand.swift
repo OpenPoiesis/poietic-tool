@@ -41,7 +41,7 @@ Create a new composite:
         }
         typealias Value = CreatedCompositeOutcome
 
-        struct MachineContent: OutputContent {
+        struct MachineContent: MachinePayload {
             var kind: Output.ContentKind { .editResult }
 
             let composite: Output.PersistentID

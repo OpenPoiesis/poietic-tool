@@ -9,7 +9,7 @@ import PoieticCore
 
 extension Output {
     /// A metamodel or one of its object types as command content.
-    enum MetamodelContent: OutputContent {
+    enum MetamodelContent: MachinePayload {
         case metamodel(Metamodel)
         case objectType(ObjectType)
 

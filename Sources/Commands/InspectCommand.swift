@@ -25,7 +25,7 @@ extension PoieticTool {
         @Argument(help: "ID or a name of an object to be described")
         var reference: String
 
-        struct MachineContent: OutputContent {
+        struct MachineContent: MachinePayload {
             let kind: Output.ContentKind = .object
 
             let object: Output.PersistentID

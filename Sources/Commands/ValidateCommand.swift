@@ -21,7 +21,7 @@ extension PoieticTool {
 
         typealias Value = Bool
 
-        struct MachineContent: OutputContent {
+        struct MachineContent: MachinePayload {
             var kind: Output.ContentKind { .validation }
 
             let valid: Bool

@@ -44,7 +44,6 @@ extension PoieticTool {
         struct AttributesOutcome {
             let objectID: ObjectID
             let attributes: [String]
-            let change: Output.Change
         }
         typealias Value = AttributesOutcome
 
@@ -83,13 +82,8 @@ extension PoieticTool {
 
             let change = Output.Change(draft: draft, session: session, newVersion: draft.id)
             return Outcome(value: AttributesOutcome(objectID: object.objectID,
-                                                    attributes: names,
-                                                    change: change))
-        }
-
-        func changes(for outcome: Outcome<Value>,
-                     in context: ExecutionContext) -> Output.Change? {
-            return outcome.value.change
+                                                    attributes: names),
+                           changes: change)
         }
 
         func humanReport(for outcome: Outcome<Value>,

@@ -20,7 +20,7 @@ extension PoieticTool {
 
         typealias Value = [String]
 
-        struct MachineContent: OutputContent {
+        struct MachineContent: MachinePayload {
             var kind: Output.ContentKind { .objectNames }
 
             let names: [String]

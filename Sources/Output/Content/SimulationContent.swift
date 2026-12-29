@@ -66,6 +66,6 @@ extension Output {
     }
 }
 
-extension Output.SimulationResult: OutputContent {
+extension Output.SimulationResult: MachinePayload {
     var kind: Output.ContentKind { .simulation }
 }

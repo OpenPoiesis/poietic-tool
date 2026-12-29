@@ -39,7 +39,7 @@ extension PoieticTool {
         @Argument(help: "Path to a design or an extracted design fragment")
         var fileName: String
 
-        typealias Value = Output.Change
+        typealias Value = Void
         
         mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
             let session = try context.openDesign(at: globalOptions.designLocation)
@@ -65,17 +65,12 @@ extension PoieticTool {
             try session.save(appendHistory: options.appendHistory)
 
             let change = Output.Change(draft: draft, session: session, newVersion: draft.id)
-            return Outcome(value: change)
-        }
-
-        func changes(for outcome: Outcome<Value>,
-                     in context: ExecutionContext) -> Output.Change? {
-            return outcome.value
+            return Outcome(changes: change)
         }
 
         func humanReport(for outcome: Outcome<Value>,
                          in context: ExecutionContext) -> any HumanReport {
-            let composite = outcome.value.compositeVersions.first
+            let composite = outcome.changes?.compositeVersions.first
             let version = composite?.version.stringValue ?? "(none)"
             let added = composite?.addedObjects ?? []
             let count = added.count

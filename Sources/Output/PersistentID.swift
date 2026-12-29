@@ -41,7 +41,7 @@ extension Output {
     /// The entity kind represented by the IDs is known from the request; the
     /// same content schema is reused for lists of composites, versions, and
     /// other persistent identities.
-    struct PersistentIDList: OutputContent {
+    struct PersistentIDList: MachinePayload {
         var kind: Output.ContentKind { .persistentIDList }
 
         let ids: [PersistentID]

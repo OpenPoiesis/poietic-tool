@@ -46,7 +46,7 @@ Unset a root:
         }
         typealias Value = SetRootOutcome
 
-        struct MachineContent: OutputContent {
+        struct MachineContent: MachinePayload {
             var kind: Output.ContentKind { .rootChange }
 
             let name: String

@@ -26,7 +26,7 @@ extension PoieticTool {
         }
         typealias Value = ListedObjects
 
-        struct MachineContent: OutputContent {
+        struct MachineContent: MachinePayload {
             struct Edge: Encodable {
                 let object: Output.ObjectReference
                 let origin: Output.PersistentID

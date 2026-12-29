@@ -28,7 +28,7 @@ extension PoieticTool {
         }
         typealias Value = [FormulaEntry]
 
-        struct MachineContent: OutputContent {
+        struct MachineContent: MachinePayload {
             struct Formula: Encodable {
                 let object: Output.ObjectReference
                 let formula: String

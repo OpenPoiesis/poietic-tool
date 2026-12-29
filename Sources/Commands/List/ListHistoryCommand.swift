@@ -25,7 +25,7 @@ extension PoieticTool {
         }
         typealias Value = HistorySnapshot
 
-        struct MachineContent: OutputContent {
+        struct MachineContent: MachinePayload {
             var kind: Output.ContentKind { .history }
 
             let head: Output.PersistentID?

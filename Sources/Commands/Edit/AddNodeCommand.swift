@@ -42,7 +42,6 @@ poietic edit add FlowRate name=expenses formula=50
         struct CreatedObjectOutcome {
             let objectID: ObjectID
             let compositeVersionID: CompositeVersionID
-            let change: Output.Change
         }
         typealias Value = CreatedObjectOutcome
 
@@ -81,13 +80,8 @@ poietic edit add FlowRate name=expenses formula=50
 
             let change = Output.Change(draft: trans, session: session, newVersion: trans.id)
             return Outcome(value: CreatedObjectOutcome(objectID: object.objectID,
-                                                      compositeVersionID: trans.id,
-                                                      change: change))
-        }
-
-        func changes(for outcome: Outcome<Value>,
-                     in context: ExecutionContext) -> Output.Change? {
-            return outcome.value.change
+                                                      compositeVersionID: trans.id),
+                           changes: change)
         }
 
         func humanReport(for outcome: Outcome<Value>,

@@ -8,7 +8,7 @@
 import PoieticCore
 import Foundation
 
-protocol OutputContent: Encodable {
+protocol MachinePayload: Encodable {
     var kind: Output.ContentKind { get }
 }
 
@@ -17,7 +17,7 @@ extension Output {
     ///
     /// This is the default associated content type. It is never instantiated
     /// and therefore never encoded.
-    enum NoContent: OutputContent {
+    enum NoContent: MachinePayload {
         var kind: Output.ContentKind {
             fatalError("NoContent has no kind")
         }
@@ -31,7 +31,7 @@ extension Output {
 
 protocol ProjectedOutcomeCommand: ParsableCommand {
     associatedtype Value
-    associatedtype MachineContent: OutputContent = Output.NoContent
+    associatedtype MachineContent: MachinePayload = Output.NoContent
 
     var outputOptions: OutputOptions { get }
 
@@ -39,10 +39,6 @@ protocol ProjectedOutcomeCommand: ParsableCommand {
 
     func machineContent(for outcome: Outcome<Value>,
                         in context: ExecutionContext) -> MachineContent?
-
-    /// Changes to the design produced by the command.
-    func changes(for outcome: Outcome<Value>,
-                 in context: ExecutionContext) -> Output.Change?
 
     // DECISION: one required human projection returning a renderable report.
     // Custom/streaming output is a HumanReport recipe (CustomReport), not a
@@ -62,12 +58,6 @@ extension ProjectedOutcomeCommand {
     /// Commands without content use the uninhabited default content type.
     func machineContent(for outcome: Outcome<Value>,
                         in context: ExecutionContext) -> MachineContent? {
-        nil
-    }
-
-    /// Most commands do not change the design.
-    func changes(for outcome: Outcome<Value>,
-                 in context: ExecutionContext) -> Output.Change? {
         nil
     }
 }
@@ -96,7 +86,7 @@ extension ProjectedOutcomeCommand {
             let response = Output.Result(
                 status: outcome.status,
                 content: content,
-                changes: changes(for: outcome, in: context),
+                changes: outcome.changes,
                 artifacts: outcome.artifacts.isEmpty ? nil : outcome.artifacts,
                 issues: outcome.issues
             )

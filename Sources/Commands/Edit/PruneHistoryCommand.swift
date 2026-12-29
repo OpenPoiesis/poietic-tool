@@ -34,7 +34,7 @@ extension PoieticTool {
         }
         typealias Value = PruneHistoryOutcome
 
-        struct MachineContent: OutputContent {
+        struct MachineContent: MachinePayload {
             var kind: Output.ContentKind { .history }
 
             let composite: Output.PersistentID

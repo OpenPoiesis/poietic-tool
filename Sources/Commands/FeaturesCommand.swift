@@ -23,7 +23,7 @@ extension PoieticTool {
         // DECISION: the feature catalogue is static data; there is no separate
         // in-memory outcome value, so the value and machine content are the
         // same type. Revisit if an outcome needs richer context.
-        struct FeatureCatalog: OutputContent {
+        struct FeatureCatalog: MachinePayload {
             var kind: Output.ContentKind { .features }
 
             struct Operator: Encodable {

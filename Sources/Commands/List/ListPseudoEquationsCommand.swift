@@ -29,7 +29,7 @@ extension PoieticTool {
         }
         typealias Value = [PseudoEquation]
 
-        struct MachineContent: OutputContent {
+        struct MachineContent: MachinePayload {
             struct Equation: Encodable {
                 let stock: Output.ObjectReference
                 let inflows: [Output.ObjectReference]

@@ -27,7 +27,7 @@ extension PoieticTool {
         }
         typealias Value = [GraphicalFunctionEntry]
 
-        struct MachineContent: OutputContent {
+        struct MachineContent: MachinePayload {
             struct Point: Encodable {
                 let x: Double
                 let y: Double

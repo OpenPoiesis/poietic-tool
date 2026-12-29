@@ -28,7 +28,6 @@ extension PoieticTool {
         struct RemovedObjectOutcome {
             let objectID: ObjectID
             let cascadedObjectIDs: [ObjectID]
-            let change: Output.Change
         }
         typealias Value = RemovedObjectOutcome
 
@@ -51,14 +50,8 @@ extension PoieticTool {
             let change = Output.Change(draft: draft, session: session, newVersion: draft.id)
             return Outcome(value: RemovedObjectOutcome(
                 objectID: object.objectID,
-                cascadedObjectIDs: cascaded,
-                change: change
-            ))
-        }
-
-        func changes(for outcome: Outcome<Value>,
-                     in context: ExecutionContext) -> Output.Change? {
-            return outcome.value.change
+                cascadedObjectIDs: cascaded
+            ), changes: change)
         }
 
         func humanReport(for outcome: Outcome<Value>,
