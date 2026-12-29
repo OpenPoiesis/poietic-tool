@@ -4,7 +4,9 @@
 //
 //  Created by Stefan Urbanek on 27/12/2026.
 //
+import Foundation
 import PoieticCore
+
 /// Output target for a human report.
 ///
 /// Reports are line-oriented for now. Structured output methods (sections,
@@ -43,7 +45,6 @@ struct CustomReport: HumanReport {
     }
 }
 
-// TODO: Is the name okay?
 struct FormattedList<T>: HumanReport {
     typealias Item = T
     let format: (Item) -> String
@@ -80,6 +81,39 @@ extension FormattedList where T == String {
     }
 }
 
+struct TextOutline: Encodable {
+    struct Section: Encodable {
+        let title: String
+        let items: [Item]
+    }
+    struct Item: Encodable {
+        let title: String
+        let value: String
+    }
+    let sections: [Section]
+
+    /// Pad item titles within each section rather than across the whole
+    /// outline. Useful when sections have very different title lengths.
+    let perSectionWidth: Bool
+
+    init(sections: [Section], perSectionWidth: Bool = false) {
+        self.sections = sections
+        self.perSectionWidth = perSectionWidth
+    }
+
+    // MARK: - Basic Text Formatting
+
+    func maxItemTitleWidth() -> Int {
+        var width = 0
+        for section in sections {
+            for item in section.items {
+                width = max(width, item.title.count)
+            }
+        }
+        return width
+    }
+}
+
 // DECISION: TextOutline remains an eager tree for short structured reports.
 // It renders itself line by line; longer reports should use CustomReport or
 // a dedicated streaming report type.
@@ -96,6 +130,125 @@ extension TextOutline: HumanReport {
             for item in section.items {
                 output.printLine(item.title.padded(toWidth: width) + ": " + item.value)
             }
+        }
+    }
+}
+
+/// Human-readable rendering of the design issue list.
+///
+/// Issues are grouped by their design object. The object header uses the same
+/// `[id] Type (name)` convention as the rest of the tool. Verbose mode adds the
+/// issue identifier and hints, which are the parts most useful for looking up
+/// or correcting a problem.
+struct TextIssueFormatter {
+    let verbose: Bool
+    let title: String
+
+    init(verbose: Bool, title: String = "Design issues") {
+        self.verbose = verbose
+        self.title = title
+    }
+
+    func render(_ issues: [Output.Issue]) -> String {
+        guard !issues.isEmpty else { return "" }
+
+        var lines: [String] = ["\(title):"]
+
+        for group in makeGroups(issues) {
+            lines.append("")
+            lines.append(objectHeader(group.object))
+            for issue in group.issues {
+                if verbose {
+                    lines.append("    \(issue.severity.rawValue)[\(issue.identifier)]: \(issue.message)")
+                    for hint in issue.hints {
+                        lines.append("        hint: \(hint)")
+                    }
+                }
+                else {
+                    lines.append("    \(issue.severity.rawValue): \(issue.message)")
+                }
+            }
+        }
+
+        return lines.joined(separator: "\n")
+    }
+
+    private struct IssueGroup {
+        let object: Output.ObjectReference?
+        var issues: [Output.Issue]
+    }
+
+    // TODO: Move to Output.Issue as a static method (adjust name)
+    // TODO: Reconsider whether we should rather get issue list from the world directly
+    private func makeGroups(_ issues: [Output.Issue]) -> [IssueGroup] {
+        var groups: [IssueGroup] = []
+
+        for issue in issues {
+            let key = issue.object?.id
+            if let index = groups.firstIndex(where: { $0.object?.id == key }) {
+                groups[index].issues.append(issue)
+            }
+            else {
+                groups.append(IssueGroup(object: issue.object, issues: [issue]))
+            }
+        }
+
+        return groups
+    }
+
+    private func objectHeader(_ object: Output.ObjectReference?) -> String {
+        guard let object else { return "[design]" }
+
+        var text = "[\(object.id)]"
+        if let type = object.type, !type.isEmpty {
+            text += " \(type)"
+        }
+        if let name = object.name, !name.isEmpty {
+            text += " (\(name))"
+        }
+        return text
+    }
+}
+
+/// Human-side rendering for ProjectedOutcomeCommand.
+///
+/// Reports go to stdout; issues and errors go to stderr.
+struct HumanOutput: HumanReportOutput {
+    let verbose: Bool
+
+    func printLine(_ line: String) {
+        // Write directly so report lines stay ordered before issue output on
+        // stderr when both streams are combined or piped.
+        if let data = (line + "\n").data(using: .utf8) {
+            FileHandle.standardOutput.write(data)
+        }
+    }
+
+    func present(issues: [Output.Issue],
+                 title: String = "Design issues") {
+        guard !issues.isEmpty else { return }
+        errorPrint(TextIssueFormatter(verbose: verbose, title: title).render(issues))
+    }
+
+    func present(error: Output.Error?, issues: [Output.Issue]) {
+        if let error {
+            presentError(error)
+            if !issues.isEmpty {
+                errorPrint("")
+            }
+        }
+        present(issues: issues)
+    }
+
+    private func presentError(_ error: Output.Error) {
+        if verbose {
+            errorPrint("Error[\(error.code)]: \(error.message)")
+            for hint in error.hints {
+                errorPrint("    hint: \(hint)")
+            }
+        }
+        else {
+            errorPrint("Error: \(error.message)")
         }
     }
 }

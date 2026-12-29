@@ -8,51 +8,6 @@
 import PoieticCore
 import Foundation
 
-enum OutputConsumer {
-    case human
-    case machine
-}
-
-final class ExecutionContext {
-    let consumer: OutputConsumer
-    let outputOptions: OutputOptions
-    private(set) var session: DesignSession?
-
-    init(consumer: OutputConsumer, options: OutputOptions) {
-        self.consumer = consumer
-        self.outputOptions = options
-    }
-    
-    /// Used by commands that read an existing design.
-    func openDesign(at location: String?) throws -> DesignSession {
-        let session = try DesignSession(location: location)
-        self.session = session
-        return session
-    }
-
-    /// Used by commands that bring their own session (new, future).
-    func adopt(session: DesignSession) {
-        self.session = session
-    }
-}
-
-struct Outcome<Value> {
-    var value: Value
-    var status: Output.Status = .ok
-    var issues: [Output.Issue] = []
-    var artifacts: [Output.Artifact] = []
-}
-
-extension Outcome where Value == Void {
-    /// Outcome for a command that has no in-memory value of its own.
-    init(status: Output.Status = .ok,
-         issues: [Output.Issue] = [],
-         artifacts: [Output.Artifact] = []) {
-        self.init(value: (), status: status, issues: issues, artifacts: artifacts)
-    }
-}
-
-
 protocol OutputContent: Encodable {
     var kind: Output.ContentKind { get }
 }
@@ -222,46 +177,3 @@ extension ProjectedOutcomeCommand {
     
 }
 
-// TODO: Move to separate file once happy.
-/// Human-side rendering for ProjectedOutcomeCommand.
-///
-/// Reports go to stdout; issues and errors go to stderr.
-struct HumanOutput: HumanReportOutput {
-    let verbose: Bool
-
-    func printLine(_ line: String) {
-        // Write directly so report lines stay ordered before issue output on
-        // stderr when both streams are combined or piped.
-        if let data = (line + "\n").data(using: .utf8) {
-            FileHandle.standardOutput.write(data)
-        }
-    }
-
-    func present(issues: [Output.Issue],
-                 title: String = "Design issues") {
-        guard !issues.isEmpty else { return }
-        errorPrint(TextIssueFormatter(verbose: verbose, title: title).render(issues))
-    }
-
-    func present(error: Output.Error?, issues: [Output.Issue]) {
-        if let error {
-            presentError(error)
-            if !issues.isEmpty {
-                errorPrint("")
-            }
-        }
-        present(issues: issues)
-    }
-
-    private func presentError(_ error: Output.Error) {
-        if verbose {
-            errorPrint("Error[\(error.code)]: \(error.message)")
-            for hint in error.hints {
-                errorPrint("    hint: \(hint)")
-            }
-        }
-        else {
-            errorPrint("Error: \(error.message)")
-        }
-    }
-}

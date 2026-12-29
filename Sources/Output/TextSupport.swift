@@ -1,5 +1,5 @@
 //
-//  Output.swift
+//  TextSupport.swift
 //  poietic
 //
 //  Created by Stefan Urbanek on 07/11/2025.
