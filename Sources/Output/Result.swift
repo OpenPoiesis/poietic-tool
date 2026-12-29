@@ -5,6 +5,9 @@
 //  Created by Stefan Urbanek on 23/12/2026.
 //
 
+/// Namespace for the tool's output model.
+enum Output {}
+
 extension Output {
     /// Version of the command-result JSON contract.
     ///
