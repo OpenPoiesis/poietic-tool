@@ -1,0 +1,27 @@
+{
+  "composites": [
+    {
+      "version_id": 1,
+      "members": [],
+      "composite_id": 2
+    }
+  ],
+  "roots": {
+    "main": 2
+  },
+  "history": {
+    "points": [
+      {
+        "sequence": 1,
+        "id": 3,
+        "state": [
+          1
+        ]
+      }
+    ],
+    "head": 3,
+    "redo": []
+  },
+  "format_version": "0.3.0",
+  "metamodel": "StockFlow"
+}

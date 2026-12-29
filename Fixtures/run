@@ -1,0 +1,74 @@
+#!/bin/sh
+#
+# Run a fixture case against a disposable copy of the fixture tree.
+#
+# Usage:
+#
+#     Fixtures/run <case-note-or-input>
+#
+# <case-note-or-input> is a .md case note, or a .poietic input with a
+# same-stem .md note. It may be relative to the project root or to Fixtures.
+#
+# The whole Fixtures tree is copied to out/Fixtures. The command from the
+# case note's Run line is executed from the matching copied directory.
+#
+
+set -e
+
+fixtures_dir=$(CDPATH= cd "$(dirname "$0")" && pwd)
+project_dir=$(dirname "$fixtures_dir")
+
+if [ "$#" -ne 1 ]; then
+    echo "usage: $0 <case-note-or-input>" >&2
+    exit 2
+fi
+
+case_path=$1
+case_path=${case_path#./}
+case_path=${case_path#Fixtures/}
+source_path=$fixtures_dir/$case_path
+
+if [ ! -e "$source_path" ]; then
+    echo "Fixtures runner: no such fixture: $case_path" >&2
+    exit 1
+fi
+
+case "$case_path" in
+    *.md)
+        relative_note=$case_path
+        ;;
+    *.poietic)
+        relative_note=${case_path%.*}.md
+        if [ ! -f "$fixtures_dir/$relative_note" ]; then
+            echo "Fixtures runner: no companion note for $case_path" >&2
+            exit 1
+        fi
+        ;;
+    *)
+        echo "Fixtures runner: specify a case note (.md) or design input (.poietic)" >&2
+        exit 1
+        ;;
+esac
+
+case_dir_relative=$(dirname "$relative_note")
+copy_root=$project_dir/out/Fixtures
+copy_note=$copy_root/$relative_note
+copy_case_dir=$copy_root/$case_dir_relative
+
+rm -rf "$copy_root"
+mkdir -p "$project_dir/out"
+cp -R "$fixtures_dir" "$copy_root"
+
+if [ ! -f "$copy_note" ]; then
+    echo "Fixtures runner: copied note is missing: $copy_note" >&2
+    exit 1
+fi
+
+run_line=$(sed -n 's/^[[:space:]]*[-*][[:space:]]*Run:[[:space:]]*//p' "$copy_note" | head -n 1)
+if [ -z "$run_line" ]; then
+    echo "Fixtures runner: no Run line in $case_path" >&2
+    exit 1
+fi
+
+cd "$copy_case_dir"
+eval "$run_line"

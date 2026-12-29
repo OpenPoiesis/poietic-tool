@@ -1,0 +1,33 @@
+{
+  "format_version": "0.3.0",
+  "metamodel": "StockFlow",
+  "objects": [
+    {
+      "topology": "node",
+      "type": "Auxiliary",
+      "attributes": {
+        "name": {
+          "type": "string",
+          "value": "base"
+        },
+        "formula": {
+          "type": "lightyear",
+          "value": "1"
+        },
+        "position": {
+          "type": "point",
+          "value": [
+            0,
+            0
+          ]
+        },
+        "z_index": {
+          "type": "int",
+          "value": 0
+        }
+      },
+      "object_id": 6,
+      "version_id": 5
+    }
+  ]
+}
