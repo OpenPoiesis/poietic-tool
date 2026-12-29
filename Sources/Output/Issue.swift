@@ -2,14 +2,16 @@
 //  Issue.swift
 //  poietic
 //
+//  Created by Stefan Urbanek on 23/12/2026.
+//
 
 import PoieticCore
 
 extension Output {
     struct Topology: Encodable {
         let type: String
-        let origin: String?
-        let target: String?
+        let origin: Output.PersistentID?
+        let target: Output.PersistentID?
         
         init(_ topology: PoieticCore.Topology) {
             switch topology {
@@ -23,8 +25,8 @@ extension Output {
                 self.target = nil
             case .edge(let origin, let target):
                 self.type = "edge"
-                self.origin = origin.stringValue
-                self.target = target.stringValue
+                self.origin = Output.PersistentID(origin)
+                self.target = Output.PersistentID(target)
             }
         }
         
@@ -53,7 +55,7 @@ extension Output {
     /// The foreign interface carries only errors and warnings. Core `fatal`
     /// issues are application defects rather than user-facing findings; their
     /// mapping to this interface is still to be decided.
-    public enum IssueSeverity: String, Codable, Sendable {
+    enum IssueSeverity: String, Codable, Sendable {
         case error
         case warning
     }
@@ -64,24 +66,24 @@ extension Output {
     /// choice: it avoids JavaScript's safe-integer limit for the current
     /// numeric IDs and leaves room for non-numeric identifiers later. The
     /// design file format still uses numeric IDs for now.
-    public struct ObjectReference: Codable, Hashable, Sendable {
-        public var id: String
-        public var type: String?
-        public var name: String?
+    struct ObjectReference: Encodable, Hashable, Sendable {
+        var id: Output.PersistentID
+        var type: String?
+        var name: String?
 
-        public init(id: String, type: String? = nil, name: String? = nil) {
+        init(id: Output.PersistentID, type: String? = nil, name: String? = nil) {
             self.id = id
             self.type = type
             self.name = name
         }
         
-        public init(_ object: ObjectVersion) {
-            self.init(id: object.objectID.stringValue,
+        init(_ object: ObjectVersion) {
+            self.init(id: Output.PersistentID(object.objectID),
                       type: object.type.name,
                       name: object.name)
         }
 
-        public init?(_ entity: RuntimeEntity) {
+        init?(_ entity: RuntimeEntity) {
             guard let object = entity.designObject else { return nil }
             self.init(object)
         }
@@ -97,19 +99,19 @@ extension Output {
     ///
     /// This is a deliberately small projection of the core `Issue` type, not a
     /// mirror of it. The stable fields are the issue identifier, severity,
-    /// message, optional object reference, hints and related object IDs.
+    /// message, optional object reference, hints and related object references.
     ///
     /// Core `source` and `details` are not part of this draft. `details` in
     /// particular is documented upstream as not yet formalised.
-    public struct Issue: Encodable, Hashable, Sendable {
-        public var identifier: String
-        public var severity: Output.IssueSeverity
-        public var message: String
-        public var object: Output.ObjectReference?
-        public var hints: [String]
-        public var relatedObjectIDs: [String]
+    struct Issue: Encodable, Hashable, Sendable {
+        var identifier: String
+        var severity: Output.IssueSeverity
+        var message: String
+        var object: Output.ObjectReference?
+        var hints: [String]
+        var relatedObjects: [Output.PersistentID]
 
-        static public func makeIssues(from world: World) -> [Output.Issue] {
+        static func makeIssues(from world: World) -> [Output.Issue] {
             guard let version = world.version else { return [] }
 
             var result: [Output.Issue] = []
@@ -131,22 +133,22 @@ extension Output {
             return result
         }
         
-        public init(identifier: String,
+        init(identifier: String,
                     severity: Output.IssueSeverity,
                     message: String,
                     object: Output.ObjectReference? = nil,
                     hints: [String] = [],
-                    relatedObjectIDs: [String] = [])
+                    relatedObjects: [Output.PersistentID] = [])
         {
             self.identifier = identifier
             self.severity = severity
             self.message = message
             self.object = object
             self.hints = hints
-            self.relatedObjectIDs = relatedObjectIDs
+            self.relatedObjects = relatedObjects
         }
         
-        public init(_ issue: PoieticCore.Issue, for object: ObjectVersion) {
+        init(_ issue: PoieticCore.Issue, for object: ObjectVersion) {
             let severity: Output.IssueSeverity = switch issue.severity {
             case .error: .error
             case .warning:  .warning
@@ -154,7 +156,7 @@ extension Output {
             }
 
             let reference = Output.ObjectReference(
-                id: object.objectID.stringValue,
+                id: Output.PersistentID(object.objectID),
                 type: object.type.name,
                 name: object.name
             )
@@ -165,7 +167,7 @@ extension Output {
                 message: issue.message,
                 object: reference,
                 hints: issue.hints,
-                relatedObjectIDs: issue.relatedObjects.map { $0.stringValue }
+                relatedObjects: issue.relatedObjects.map { Output.PersistentID($0) }
             )
         }
 
@@ -175,7 +177,7 @@ extension Output {
             case message
             case object
             case hints
-            case relatedObjectIDs = "related_object_ids"
+            case relatedObjects = "related_objects"
         }
     }
 }

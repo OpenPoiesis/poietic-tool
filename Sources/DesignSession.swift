@@ -266,7 +266,7 @@ class DesignSession {
     /// Structural integrity failures are thrown as `.structuralIntegrity`; metamodel findings
     /// are thrown as `.metamodelIssues`. The transaction remains open when the commit fails.
     ///
-    public func commit(appendHistory: Bool = true) throws (ToolError) {
+    func commit(appendHistory: Bool = true) throws (ToolError) {
         guard let transaction else { return }
         do {
             try design.commit(transaction, appendHistory: appendHistory)
@@ -314,7 +314,7 @@ class DesignSession {
             for objectID in objectIDs {
                 guard let object = draft.object(objectID) else { continue }
                 let reference = Output.ObjectReference(
-                    id: object.objectID.stringValue,
+                    id: Output.PersistentID(object.objectID),
                     type: object.type.name,
                     name: object.name
                 )
@@ -347,7 +347,7 @@ class DesignSession {
                     message: issue.message,
                     object: nil,
                     hints: issue.hints,
-                    relatedObjectIDs: issue.relatedObjects.map { $0.stringValue }
+                    relatedObjects: issue.relatedObjects.map { Output.PersistentID($0) }
                 ))
             }
         }

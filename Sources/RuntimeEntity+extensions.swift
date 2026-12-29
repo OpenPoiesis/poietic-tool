@@ -14,7 +14,7 @@ extension RuntimeEntity {
     ///
     /// - Precondition: Object must exist in the composite version.
     ///
-    public func displayName(default defaultName: String = "(unnamed)") -> String {
+    func displayName(default defaultName: String = "(unnamed)") -> String {
         if let component: NormalizedName = self.component() {
             return component.displayName
         }

@@ -69,7 +69,7 @@ enum ToolError: Error, CustomStringConvertible {
     case typeMismatch(String, String, String)
     case invalidValue(String, String)
     case invalidOption(String, String)
-    public var description: String {
+    var description: String {
         switch self {
         case .internalError(let message):
             return "Internal error: \(message)"
@@ -167,7 +167,7 @@ enum ToolError: Error, CustomStringConvertible {
         }
     }
     
-    public var hint: String? {
+    var hint: String? {
         // NOTE: Keep this list without 'default' so we know which cases we
         //       covered.
         

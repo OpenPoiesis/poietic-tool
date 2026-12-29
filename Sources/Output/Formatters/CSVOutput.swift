@@ -8,7 +8,7 @@
 import PoieticCore
 import PoieticFlows
 
-public enum VariableNameFormat: CaseIterable {
+enum VariableNameFormat: CaseIterable {
     case normalized
     case display
     // case objectID

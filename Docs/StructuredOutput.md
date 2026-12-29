@@ -53,13 +53,13 @@ A command may also carry command-specific content:
 }
 ```
 
-A command that writes files may instead carry top-level artefacts:
+A command that writes files may instead carry top-level artifacts:
 
 ```json
 {
   "schema_version": 1,
   "status": "ok",
-  "artefacts": [
+  "artifacts": [
     {
       "identifier": "diagram",
       "format": "dot",
@@ -91,7 +91,7 @@ Rules:
 - `content` is optional. Commands whose outcome is fully described by design changes
   omit it.
 - `changes` is optional. It is present when the command reports design changes.
-- `artefacts` is optional. It lists files or other data products written by the command.
+- `artifacts` is optional. It lists files or other data products written by the command.
 - `issues` is always present and may be empty. It holds user-facing design issues.
 - `error` is present for a failed command. `content` and `error` are mutually exclusive.
 - Absent optional members are omitted from JSON, never set to `null`.
@@ -150,9 +150,9 @@ The history and root commands (`edit undo`, `edit redo`, `edit prune-history`, a
 and the composite-level commands (`edit create-composite` and `edit remove-composite`) still
 report their outcomes in `content`; they do not yet populate `changes`.
 
-## Artefacts
+## Artifacts
 
-`artefacts` lists files or other data products produced by the command. Each entry is:
+`artifacts` lists files or other data products produced by the command. Each entry is:
 
 ```json
 {
@@ -162,13 +162,13 @@ report their outcomes in `content`; they do not yet populate `changes`.
 }
 ```
 
-- `identifier` names the artefact within the command result.
+- `identifier` names the artifact within the command result.
 - `format` identifies the file format, such as `dot`, `svg`, `csv`, `json`, or `gnuplot`.
-- `url` is a file URL pointing to the artefact.
+- `url` is a file URL pointing to the artifact.
 
 The current file-producing commands are:
 
-| Command | Artefacts |
+| Command | Artifacts |
 |---|---|
 | `new` | `design` / `poietic` |
 | `write-dot` | `diagram` / `dot` |
@@ -188,26 +188,26 @@ The `content.kind` identifies the payload shape.
 
 | Command | Kind | Data |
 |---|---|---|
-| `set-root` | `root_change` | `name`, optional `composite_id`, `changed` |
+| `set-root` | `root_change` | `name`, optional `composite`, `changed` |
 | `info` | `design_info` | Metric key/value map |
 | `list composites`, `list versions` | `persistent_id_list` | `ids` |
 | `list history` | `history` | optional `head`, `undo`, `redo` |
-| `list roots` | `roots` | `roots` entries with `name`, `composite_id` |
+| `list roots` | `roots` | `roots` entries with `name`, `composite` |
 | `list objects` | `objects_by_topology` | `unstructured`, `nodes`, `edges`; edge entries carry `object`, `origin`, `target` |
 | `list names` | `object_names` | `names` |
 | `list formulas` | `formulas` | `formulas` entries with `object`, `formula` |
 | `list graphical-functions` | `graphical_functions` | `functions` entries with `object`, optional `points` |
 | `list pseudo-equations` | `pseudo_equations` | `equations` entries with `stock`, `inflows`, `outflows` |
-| `inspect` | `object` | `object_id`, `version_id`, `type`, `topology`, stored `attributes` |
+| `inspect` | `object` | `object`, `version`, `type`, `topology`, stored `attributes` |
 | `validate` | `validation` | `valid` |
 | `metamodel` | `metamodel` | Encoded metamodel (`name`, `version`, traits, types, constraints, edge rules) |
 | `metamodel <object-type>` | `object_type` | Encoded object type |
 | `features` | `features` | `operators`, `functions`, `variables` |
 | `run --json --inline-result` | `simulation` | `time_settings`, typed `columns` |
 | `edit auto-parameters` | `parameter_diagnostics` | `missing_unnamed` object IDs |
-| `edit undo`, `edit redo` | `history` | `action`, optional `history_head_id`, optional `main_composite_version_id` |
-| `edit prune-history` | `history` | `composite_id`, `kept`, `removed` |
-| `edit create-composite` | `edit_result` | `composite_id`, `version_id` |
+| `edit undo`, `edit redo` | `history` | `action`, optional `history_head`, optional `main_version` |
+| `edit prune-history` | `history` | `composite`, `kept`, `removed` |
+| `edit create-composite` | `edit_result` | `composite`, `version` |
 | `edit remove-composite` | `edit_result` | `count` |
 
 The following edit commands currently have no content; their changes are in `changes`:
@@ -222,8 +222,8 @@ The following edit commands currently have no content; their changes are in `cha
 {
   "kind": "object",
   "data": {
-    "object_id": "4",
-    "version_id": "18",
+    "object": "4",
+    "version": "18",
     "type": "Note",
     "topology": { "type": "node" },
     "attributes": [
@@ -284,5 +284,5 @@ Each column carries its `name`, its `type`, and its `values`. The type is
 `double` or `variant`. Variant columns use the standard encoded variant values.
 
 With `--json --output <file>`, the simulation is written to the file and reported
-in `artefacts`; it is not embedded in `content`. Use `--inline-result` to include
+in `artifacts`; it is not embedded in `content`. Use `--inline-result` to include
 the simulation document in `content`.

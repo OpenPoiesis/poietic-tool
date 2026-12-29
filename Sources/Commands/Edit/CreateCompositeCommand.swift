@@ -44,12 +44,12 @@ Create a new composite:
         struct MachineContent: OutputContent {
             var kind: Output.ContentKind { .editResult }
 
-            let compositeID: String
-            let versionID: String
+            let composite: Output.PersistentID
+            let version: Output.PersistentID
 
             enum CodingKeys: String, CodingKey {
-                case compositeID = "composite_id"
-                case versionID = "version_id"
+                case composite
+                case version
             }
         }
 
@@ -88,8 +88,8 @@ Create a new composite:
         func machineContent(for outcome: Outcome<Value>,
                             in context: ExecutionContext) -> MachineContent? {
             return MachineContent(
-                compositeID: outcome.value.compositeID.stringValue,
-                versionID: outcome.value.versionID.stringValue
+                composite: Output.PersistentID(outcome.value.compositeID),
+                version: Output.PersistentID(outcome.value.versionID)
             )
         }
 

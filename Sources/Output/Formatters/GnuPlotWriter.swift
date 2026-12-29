@@ -73,7 +73,7 @@ class GNUPlotBundleWriter {
             writtenFiles.append(gnuplotCommandPath)
         }
         // Keep the order of chart scripts stable for callers and result
-        // artefacts. The data file stays first.
+        // artifacts. The data file stays first.
         return [writtenFiles[0]] + writtenFiles.dropFirst().sorted()
     }
     func chartCommand(entity: RuntimeEntity, chart: Chart, name: String, result: SimulationResult) -> String {

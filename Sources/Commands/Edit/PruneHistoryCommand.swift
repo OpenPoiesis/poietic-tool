@@ -37,14 +37,14 @@ extension PoieticTool {
         struct MachineContent: OutputContent {
             var kind: Output.ContentKind { .history }
 
-            let compositeID: String
-            let keptVersionID: String
-            let removedVersionIDs: [String]
+            let composite: Output.PersistentID
+            let keptVersion: Output.PersistentID
+            let removedVersions: [Output.PersistentID]
 
             enum CodingKeys: String, CodingKey {
-                case compositeID = "composite_id"
-                case keptVersionID = "kept"
-                case removedVersionIDs = "removed"
+                case composite
+                case keptVersion = "kept"
+                case removedVersions = "removed"
             }
         }
 
@@ -105,9 +105,9 @@ extension PoieticTool {
         func machineContent(for outcome: Outcome<Value>,
                             in context: ExecutionContext) -> MachineContent? {
             return MachineContent(
-                compositeID: outcome.value.compositeID.stringValue,
-                keptVersionID: outcome.value.keptVersionID.stringValue,
-                removedVersionIDs: outcome.value.removedVersionIDs.map { $0.stringValue }
+                composite: Output.PersistentID(outcome.value.compositeID),
+                keptVersion: Output.PersistentID(outcome.value.keptVersionID),
+                removedVersions: outcome.value.removedVersionIDs.map { Output.PersistentID($0) }
             )
         }
 

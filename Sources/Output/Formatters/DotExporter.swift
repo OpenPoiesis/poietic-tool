@@ -13,7 +13,7 @@ import PoieticCore
 
 /// Object that exports nodes and edges into a [GraphViz](https://graphviz.org)
 /// dot language file.
-public class DotExporter {
+class DotExporter {
     /// Path of the file to be exported to.
     let path: String
 
@@ -43,7 +43,7 @@ public class DotExporter {
     ///     - style: style of the graph
     ///     - missingLabel: text to be used when a label attribute is not present
     ///
-    public init(path: String,
+    init(path: String,
                 name: String,
                 labelAttribute: String? = nil,
                 missingLabel: String? = nil,
@@ -56,7 +56,7 @@ public class DotExporter {
     }
     
     /// Export nodes and edges into the output.
-    public func export(_ composite: some CompositeContent) throws  {
+    func export(_ composite: some CompositeContent) throws  {
         var output: String = ""
         let formatter = DotFormatter(name: name, type: .directed)
 
@@ -107,7 +107,7 @@ public class DotExporter {
         }
     }
     
-    public func format(graph: some CompositeContent, node: ObjectVersion) -> [String:String] {
+    func format(graph: some CompositeContent, node: ObjectVersion) -> [String:String] {
         var combined: [String:String] = [:]
         
         for style in style?.nodeStyles ?? [] {
@@ -123,7 +123,7 @@ public class DotExporter {
         return combined
     }
 
-    public func format(graph: some CompositeContent, edge: ObjectVersion) -> [String:String] {
+    func format(graph: some CompositeContent, edge: ObjectVersion) -> [String:String] {
         var combined: [String:String] = [:]
         
         for style in style?.edgeStyles ?? [] {

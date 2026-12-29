@@ -50,12 +50,12 @@ Unset a root:
             var kind: Output.ContentKind { .rootChange }
 
             let name: String
-            let compositeID: String?
+            let composite: Output.PersistentID?
             let changed: Bool
 
             enum CodingKeys: String, CodingKey {
                 case name
-                case compositeID = "composite_id"
+                case composite
                 case changed
             }
         }
@@ -102,7 +102,7 @@ Unset a root:
         func machineContent(for outcome: Outcome<Value>,
                             in context: ExecutionContext) -> MachineContent? {
             return MachineContent(name: outcome.value.name,
-                                  compositeID: outcome.value.compositeID?.stringValue,
+                                  composite: outcome.value.compositeID.map { Output.PersistentID($0) },
                                   changed: outcome.value.changed)
         }
 

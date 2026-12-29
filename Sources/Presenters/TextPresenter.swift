@@ -57,8 +57,8 @@ struct TextIssueFormatter {
         var groups: [IssueGroup] = []
 
         for issue in issues {
-            let key = issue.object?.id ?? ""
-            if let index = groups.firstIndex(where: { ($0.object?.id ?? "") == key }) {
+            let key = issue.object?.id
+            if let index = groups.firstIndex(where: { $0.object?.id == key }) {
                 groups[index].issues.append(issue)
             }
             else {

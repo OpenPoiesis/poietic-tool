@@ -99,19 +99,19 @@ extension PoieticTool {
                 throw ToolError.unableToWrite(URL(fileURLWithPath: outputPath), error)
             }
 
-            let artefacts: [Output.Artefact]
+            let artifacts: [Output.Artifact]
             if outputPath == "-" {
-                artefacts = []
+                artifacts = []
             }
             else {
-                artefacts = [
-                    Output.Artefact(identifier: "diagram",
+                artifacts = [
+                    Output.Artifact(identifier: "diagram",
                                     format: "dot",
                                     url: URL(fileURLWithPath: outputPath).absoluteString)
                 ]
             }
 
-            return Outcome(artefacts: artefacts)
+            return Outcome(artifacts: artifacts)
         }
 
         func humanReport(for outcome: Outcome<Value>,

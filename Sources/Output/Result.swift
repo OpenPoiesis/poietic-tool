@@ -2,13 +2,15 @@
 //  Result.swift
 //  poietic
 //
+//  Created by Stefan Urbanek on 23/12/2026.
+//
 
 extension Output {
     /// Version of the command-result JSON contract.
     ///
     /// This version is independent of the tool version and of the design file
     /// format version.
-    public static let CurrentSchemaVersion: Int = 1
+    static let CurrentSchemaVersion: Int = 1
 
     /// Whether the command achieved its intended outcome.
     ///
@@ -17,7 +19,7 @@ extension Output {
     /// or a domain failure such as an invalid validation; `error` versus
     /// `content` plus `issues` distinguishes those cases. The process exit code
     /// follows this value: zero for `.ok`, non-zero for `.error`.
-    public enum Status: String, Encodable, Sendable {
+    enum Status: String, Encodable, Sendable {
         case ok
         case error
     }
@@ -27,7 +29,7 @@ extension Output {
     /// Kinds describe the payload, not the command. A kind may be returned by
     /// more than one command. The vocabulary is kept small and grows only when
     /// a payload is actually needed.
-    public enum ContentKind: String, Encodable, Sendable {
+    enum ContentKind: String, Encodable, Sendable {
         case object
         case pseudoEquations = "pseudo_equations"
         case metamodel
@@ -60,11 +62,11 @@ extension Output {
     /// `Payload` is a tool-level foreign interface type. It is deliberately not
     /// a core type. The pairing of kind and payload makes the JSON
     /// self-describing.
-    public struct Content<Payload: Encodable>: Encodable {
-        public var kind: Output.ContentKind
-        public var data: Payload
+    struct Content<Payload: Encodable>: Encodable {
+        var kind: Output.ContentKind
+        var data: Payload
 
-        public init(kind: Output.ContentKind, data: Payload) {
+        init(kind: Output.ContentKind, data: Payload) {
             self.kind = kind
             self.data = data
         }
@@ -112,66 +114,40 @@ extension Output {
     /// validation command that finds design errors returns an invalid validation
     /// payload and issues, and exits non-zero.
     ///
-    /// `content` is optional: a command whose outcome is fully described by
-    /// design changes can omit it. `changes` is present when the command
-    /// changed the design.
-    public struct Result<Payload: Encodable>: Encodable {
-        public var schemaVersion: Int
-        public var status: Status
-        public var content: Output.Content<Payload>?
+    /// `content`, `changes` and `artifacts` are optional and describe the
+    /// command's data, design changes and files respectively.
+    struct Result<Payload: Encodable>: Encodable {
+        let schemaVersion = Output.CurrentSchemaVersion
+        let status: Status
+        let content: Output.Content<Payload>?
         /// Design changes produced by the command.
-        var changes: Output.Change?
+        let changes: Output.Change?
         /// Files or other data products produced by the command.
-        var artefacts: [Output.Artefact]?
-        public var issues: [Output.Issue]
-        public var error: Output.Error?
+        let artifacts: [Output.Artifact]?
+        let issues: [Output.Issue]
+        let error: Output.Error?
 
-        public init(schemaVersion: Int = Output.CurrentSchemaVersion,
-                    status: Status,
-                    content: Output.Content<Payload>? = nil,
-                    issues: [Output.Issue] = [],
-                    error: Output.Error? = nil)
-        {
-            self.schemaVersion = schemaVersion
-            self.status = status
-            self.content = content
-            self.changes = nil
-            self.artefacts = nil
-            self.issues = issues
-            self.error = error
-        }
-
-        init(schemaVersion: Int = Output.CurrentSchemaVersion,
-             status: Status,
+        init(status: Status,
              content: Output.Content<Payload>? = nil,
-             changes: Output.Change?,
-             artefacts: [Output.Artefact]? = nil,
+             changes: Output.Change? = nil,
+             artifacts: [Output.Artifact]? = nil,
              issues: [Output.Issue] = [],
              error: Output.Error? = nil)
         {
-            self.schemaVersion = schemaVersion
             self.status = status
             self.content = content
             self.changes = changes
-            self.artefacts = artefacts
+            self.artifacts = artifacts
             self.issues = issues
             self.error = error
         }
 
-        public init(kind: Output.ContentKind, content payload: Payload) {
-            self.init(
-                status: .ok,
-                content: Output.Content(kind: kind, data: payload),
-                issues: [],
-                error: nil
-            )
-        }
         enum CodingKeys: String, CodingKey {
             case schemaVersion = "schema_version"
             case status
             case content
             case changes
-            case artefacts
+            case artifacts
             case issues
             case error
         }

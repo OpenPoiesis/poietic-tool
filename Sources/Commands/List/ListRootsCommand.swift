@@ -2,6 +2,8 @@
 //  ListRootsCommand.swift
 //  poietic
 //
+//  Created by Stefan Urbanek on 25/12/2026.
+//
 
 @preconcurrency import ArgumentParser
 import PoieticCore
@@ -28,11 +30,11 @@ extension PoieticTool {
 
             struct Root: Encodable {
                 let name: String
-                let compositeID: String
+                let composite: Output.PersistentID
 
                 enum CodingKeys: String, CodingKey {
                     case name
-                    case compositeID = "composite_id"
+                    case composite
                 }
             }
 
@@ -55,7 +57,7 @@ extension PoieticTool {
                             in context: ExecutionContext) -> MachineContent? {
             let roots = outcome.value.map {
                 MachineContent.Root(name: $0.name,
-                                     compositeID: $0.compositeID.stringValue)
+                                     composite: Output.PersistentID($0.compositeID))
             }
             return MachineContent(roots: roots)
         }

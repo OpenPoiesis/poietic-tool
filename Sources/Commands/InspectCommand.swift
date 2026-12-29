@@ -28,15 +28,15 @@ extension PoieticTool {
         struct MachineContent: OutputContent {
             let kind: Output.ContentKind = .object
 
-            let objectID: String
-            let versionID: String
+            let object: Output.PersistentID
+            let version: Output.PersistentID
             let type: String
             let topology: Output.Topology
             let attributes: [Output.AttributeSnapshot]
 
             enum CodingKeys: String, CodingKey {
-                case objectID = "object_id"
-                case versionID = "version_id"
+                case object
+                case version
                 case type
                 case topology
                 case attributes
@@ -44,8 +44,8 @@ extension PoieticTool {
 
             func encode(to encoder: any Encoder) throws {
                 var container = encoder.container(keyedBy: CodingKeys.self)
-                try container.encode(objectID, forKey: .objectID)
-                try container.encode(versionID, forKey: .versionID)
+                try container.encode(object, forKey: .object)
+                try container.encode(version, forKey: .version)
                 try container.encode(type, forKey: .type)
                 try container.encode(topology, forKey: .topology)
                 try container.encode(attributes, forKey: .attributes)
@@ -64,12 +64,12 @@ extension PoieticTool {
         }
         
         func machineContent(for outcome: Outcome<Value>,
-                            in context: ExecutionContext) -> MachineContent
+                            in context: ExecutionContext) -> MachineContent?
         {
             let attributes = attributeSnapshots(outcome.value).filter { $0.value != nil }
             return MachineContent(
-                objectID: outcome.value.objectID.stringValue,
-                versionID: outcome.value.versionID.stringValue,
+                object: Output.PersistentID(outcome.value.objectID),
+                version: Output.PersistentID(outcome.value.versionID),
                 type: outcome.value.type.name,
                 topology: Output.Topology(outcome.value.topology),
                 attributes: attributes

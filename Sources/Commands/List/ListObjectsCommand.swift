@@ -2,6 +2,8 @@
 //  ListObjectsCommand.swift
 //  poietic
 //
+//  Created by Stefan Urbanek on 25/12/2026.
+//
 
 @preconcurrency import ArgumentParser
 import PoieticCore
@@ -27,8 +29,8 @@ extension PoieticTool {
         struct MachineContent: OutputContent {
             struct Edge: Encodable {
                 let object: Output.ObjectReference
-                let origin: String
-                let target: String
+                let origin: Output.PersistentID
+                let target: Output.PersistentID
             }
 
             var kind: Output.ContentKind { .objectsByTopology }
@@ -78,8 +80,8 @@ extension PoieticTool {
                 }
                 return MachineContent.Edge(
                     object: Output.ObjectReference(object),
-                    origin: origin.stringValue,
-                    target: target.stringValue
+                    origin: Output.PersistentID(origin),
+                    target: Output.PersistentID(target)
                 )
             }
             return MachineContent(unstructured: unstructured,

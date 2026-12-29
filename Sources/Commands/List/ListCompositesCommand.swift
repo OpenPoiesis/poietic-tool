@@ -2,6 +2,8 @@
 //  ListCompositesCommand.swift
 //  poietic
 //
+//  Created by Stefan Urbanek on 25/12/2026.
+//
 
 @preconcurrency import ArgumentParser
 import PoieticCore

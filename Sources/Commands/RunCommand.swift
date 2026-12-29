@@ -12,7 +12,7 @@ import PoieticCore
 import PoieticFlows
 
 extension VariableNameFormat: ExpressibleByArgument {
-    public init?(argument: String) {
+    init?(argument: String) {
         switch argument.lowercased() {
         case "normalized": self = .normalized
         case "display": self = .display
@@ -20,7 +20,7 @@ extension VariableNameFormat: ExpressibleByArgument {
         }
     }
     
-    public var defaultValueDescription: String { "display" }
+    var defaultValueDescription: String { "display" }
 
 }
 
@@ -202,7 +202,7 @@ extension PoieticTool {
                 return Outcome(value: content)
             }
 
-            var artefacts: [Output.Artefact] = []
+            var artifacts: [Output.Artifact] = []
 
             switch contentFormat {
             case .csv:
@@ -218,8 +218,8 @@ extension PoieticTool {
                     throw ToolError.unableToWrite(URL(fileURLWithPath: contentPath), error)
                 }
                 if contentPath != "-" {
-                    artefacts = [
-                        Output.Artefact(identifier: "simulation",
+                    artifacts = [
+                        Output.Artifact(identifier: "simulation",
                                         format: "csv",
                                         filePath: contentPath)
                     ]
@@ -232,9 +232,9 @@ extension PoieticTool {
                                                  toPath: coalescedPath,
                                                  nameFormat: nameFormat,
                                                  world: world)
-                    artefacts = files.map { path in
+                    artifacts = files.map { path in
                         let url = URL(fileURLWithPath: path)
-                        return Output.Artefact(
+                        return Output.Artifact(
                             identifier: url.deletingPathExtension().lastPathComponent,
                             format: url.pathExtension,
                             url: url.absoluteString
@@ -256,15 +256,15 @@ extension PoieticTool {
                 )
                 try writeSimulationContent(content, to: contentPath)
                 if contentPath != "-" {
-                    artefacts = [
-                        Output.Artefact(identifier: "simulation",
+                    artifacts = [
+                        Output.Artifact(identifier: "simulation",
                                         format: "json",
                                         filePath: contentPath)
                     ]
                 }
             }
 
-            return Outcome(value: nil, artefacts: artefacts)
+            return Outcome(value: nil, artifacts: artifacts)
         }
 
         func machineContent(for outcome: Outcome<Value>,
@@ -274,13 +274,13 @@ extension PoieticTool {
 
         func humanReport(for outcome: Outcome<Value>,
                          in context: ExecutionContext) -> any HumanReport {
-            guard !outcome.artefacts.isEmpty else {
+            guard !outcome.artifacts.isEmpty else {
                 return CustomReport { _ in }
             }
             return CustomReport { output in
-                for artefact in outcome.artefacts {
-                    let path = URL(string: artefact.url)?.path ?? artefact.url
-                    output.printLine("Wrote \(artefact.format.uppercased()) to \(path)")
+                for artifact in outcome.artifacts {
+                    let path = URL(string: artifact.url)?.path ?? artifact.url
+                    output.printLine("Wrote \(artifact.format.uppercased()) to \(path)")
                 }
             }
         }

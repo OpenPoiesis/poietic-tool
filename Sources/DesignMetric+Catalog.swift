@@ -28,7 +28,7 @@ nonisolated(unsafe) let DesignMetrics: [DesignMetric] = [
     DesignMetric(key: "composite_version_count", label: "Composite version count", section: "Design")
         { .int($0.design.compositeVersions.count) },
 
-    DesignMetric(key: "main_composite_id", label: "Main composite", section: "Design") {
+    DesignMetric(key: "main_composite", label: "Main composite", section: "Design") {
         guard let id = $0.design.mainCompositeID else { return nil }
         return .id(id)
     },
@@ -60,12 +60,12 @@ nonisolated(unsafe) let DesignMetrics: [DesignMetric] = [
 
     // MARK: - Composite
     
-    DesignMetric(key: "composite_id", label: "Composite", section: "Composite") {
+    DesignMetric(key: "composite", label: "Composite", section: "Composite") {
         guard let composite = $0.composite else { return nil }
         return .id(composite.compositeID)
     },
 
-    DesignMetric(key: "composite_version_id", label: "Version", section: "Composite") {
+    DesignMetric(key: "composite_version", label: "Version", section: "Composite") {
         guard let composite = $0.composite else { return nil }
         return .id(composite.id)
     },

@@ -1,5 +1,5 @@
 //
-//  CompositeEditResult.swift
+//  CompositeChange.swift
 //  poietic
 //
 //  Created by Stefan Urbanek on 28/12/2026.
@@ -12,7 +12,7 @@ extension Output {
     ///
     /// The object lists are a content difference between the original and the
     /// new version, not an operation log.
-    struct CompositeEditResult: Encodable {
+    struct CompositeChange: Encodable {
         let composite: PersistentID
         let originalVersion: PersistentID?
         /// Composite version created by the edit.
@@ -32,7 +32,7 @@ extension Output {
     }
 }
 
-extension Output.CompositeEditResult {
+extension Output.CompositeChange {
     /// Build a composite edit result from a draft and the version it created.
     init(draft: CompositeDraft, version: CompositeVersionID) {
         let changes = draft.changes

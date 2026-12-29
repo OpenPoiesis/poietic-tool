@@ -2,6 +2,8 @@
 //  ListHistoryCommand.swift
 //  poietic
 //
+//  Created by Stefan Urbanek on 25/12/2026.
+//
 
 @preconcurrency import ArgumentParser
 import PoieticCore
@@ -26,9 +28,9 @@ extension PoieticTool {
         struct MachineContent: OutputContent {
             var kind: Output.ContentKind { .history }
 
-            let head: String?
-            let undo: [String]
-            let redo: [String]
+            let head: Output.PersistentID?
+            let undo: [Output.PersistentID]
+            let redo: [Output.PersistentID]
         }
 
         mutating func perform(context: ExecutionContext) throws -> Outcome<Value> {
@@ -45,9 +47,9 @@ extension PoieticTool {
         func machineContent(for outcome: Outcome<Value>,
                             in context: ExecutionContext) -> MachineContent? {
             return MachineContent(
-                head: outcome.value.head.map { $0.stringValue },
-                undo: outcome.value.undo.map { $0.stringValue },
-                redo: outcome.value.redo.map { $0.stringValue }
+                head: outcome.value.head.map { Output.PersistentID($0) },
+                undo: outcome.value.undo.map { Output.PersistentID($0) },
+                redo: outcome.value.redo.map { Output.PersistentID($0) }
             )
         }
 

@@ -82,8 +82,8 @@ extension PoieticTool {
             }
             try session.persist()
 
-            return Outcome(artefacts: [
-                Output.Artefact(identifier: "design",
+            return Outcome(artifacts: [
+                Output.Artifact(identifier: "design",
                                 format: "poietic",
                                 url: session.url.absoluteString)
             ])
@@ -91,8 +91,8 @@ extension PoieticTool {
 
         func humanReport(for outcome: Outcome<Value>,
                          in context: ExecutionContext) -> any HumanReport {
-            guard let artefact = outcome.artefacts.first,
-                  let url = URL(string: artefact.url) else {
+            guard let artifact = outcome.artifacts.first,
+                  let url = URL(string: artifact.url) else {
                 return "Design created"
             }
 

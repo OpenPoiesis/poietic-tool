@@ -11,7 +11,7 @@ extension Output {
     /// Design changes produced by a command.
     struct Change: Encodable {
         /// Composite versions created by the command.
-        let compositeVersions: [CompositeEditResult]
+        let compositeVersions: [CompositeChange]
 
         /// Composites targeted by the command where no new version was
         /// created. This is not a list of all unchanged composites in the
@@ -49,7 +49,7 @@ extension Output.Change {
         if let newVersion {
             self.init(
                 compositeVersions: [
-                    Output.CompositeEditResult(draft: draft, version: newVersion)
+                    Output.CompositeChange(draft: draft, version: newVersion)
                 ],
                 unchangedComposites: [],
                 historyHead: session.design.history.headID.map { Output.PersistentID($0) },

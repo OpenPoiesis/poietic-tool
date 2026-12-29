@@ -36,13 +36,13 @@ extension PoieticTool {
         var kind: Output.ContentKind { .history }
 
         let action: String
-        let historyHeadID: String?
-        let mainCompositeVersionID: String?
+        let historyHead: Output.PersistentID?
+        let mainVersion: Output.PersistentID?
 
         enum CodingKeys: String, CodingKey {
             case action
-            case historyHeadID = "history_head_id"
-            case mainCompositeVersionID = "main_composite_version_id"
+            case historyHead = "history_head"
+            case mainVersion = "main_version"
         }
     }
 }
@@ -119,8 +119,8 @@ extension PoieticTool {
                             in context: ExecutionContext) -> MachineContent? {
             return MachineContent(
                 action: outcome.value.action,
-                historyHeadID: outcome.value.historyHeadID?.stringValue,
-                mainCompositeVersionID: outcome.value.mainCompositeVersionID?.stringValue
+                historyHead: outcome.value.historyHeadID.map { Output.PersistentID($0) },
+                mainVersion: outcome.value.mainCompositeVersionID.map { Output.PersistentID($0) }
             )
         }
 
@@ -206,8 +206,8 @@ extension PoieticTool {
                             in context: ExecutionContext) -> MachineContent? {
             return MachineContent(
                 action: outcome.value.action,
-                historyHeadID: outcome.value.historyHeadID?.stringValue,
-                mainCompositeVersionID: outcome.value.mainCompositeVersionID?.stringValue
+                historyHead: outcome.value.historyHeadID.map { Output.PersistentID($0) },
+                mainVersion: outcome.value.mainCompositeVersionID.map { Output.PersistentID($0) }
             )
         }
 

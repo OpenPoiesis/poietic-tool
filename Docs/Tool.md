@@ -159,7 +159,7 @@ new design. The imported composite is set as main by default; use
 `--no-set-main` to leave it unrooted. No additional empty composite is created
 when importing.
 
-With `--json`, the created design file is reported in `artefacts` (identifier
+With `--json`, the created design file is reported in `artifacts` (identifier
 `design`, format `poietic`).
 
 Examples:
@@ -503,7 +503,7 @@ Output formats:
   or `variant`; variant values use the standard variant encoding.
 
 With `--json`, `run` produces the standard structured command result. When the
-simulation is written to files, the result lists those files in `artefacts`
+simulation is written to files, the result lists those files in `artifacts`
 (with identifier, format, and file URL). With `--inline-result`, the result
 carries `time_settings` and typed `columns` directly in `content`. The `json`
 output format is independent of `--json` and can be written to a file or
@@ -1013,7 +1013,7 @@ Options:
 - `--composite <composite>`: Composite or composite version ID.
 
 With `--json`, `--output <file>` is required and the result lists the written
-file in `artefacts` (identifier `diagram`, format `dot`). Without `--output`,
+file in `artifacts` (identifier `diagram`, format `dot`). Without `--output`,
 DOT is written to standard output. When a file is written, the command prints a
 completion line with its path.
 
@@ -1053,7 +1053,7 @@ Options:
 - `--pictograms <pictograms>`: File with pictogram collection.
 
 With `--json`, `--output <file>` is required and the result lists the written
-file in `artefacts` (identifier `diagram`, format `svg`). Without `--output`,
+file in `artifacts` (identifier `diagram`, format `svg`). Without `--output`,
 SVG is written to standard output. When a file is written, the command prints a
 completion line with its path.
 
