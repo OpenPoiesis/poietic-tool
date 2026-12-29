@@ -53,6 +53,23 @@ A command may also carry command-specific content:
 }
 ```
 
+A command that writes files may instead carry top-level artefacts:
+
+```json
+{
+  "schema_version": 1,
+  "status": "ok",
+  "artefacts": [
+    {
+      "identifier": "diagram",
+      "format": "dot",
+      "url": "file:///tmp/diagram.dot"
+    }
+  ],
+  "issues": []
+}
+```
+
 `status` is `ok` or `error`; the process exit status follows it. A command failure
 carries an `error` object:
 
@@ -74,6 +91,7 @@ Rules:
 - `content` is optional. Commands whose outcome is fully described by design changes
   omit it.
 - `changes` is optional. It is present when the command reports design changes.
+- `artefacts` is optional. It lists files or other data products written by the command.
 - `issues` is always present and may be empty. It holds user-facing design issues.
 - `error` is present for a failed command. `content` and `error` are mutually exclusive.
 - Absent optional members are omitted from JSON, never set to `null`.
@@ -132,13 +150,44 @@ The history and root commands (`edit undo`, `edit redo`, `edit prune-history`, a
 and the composite-level commands (`edit create-composite` and `edit remove-composite`) still
 report their outcomes in `content`; they do not yet populate `changes`.
 
+## Artefacts
+
+`artefacts` lists files or other data products produced by the command. Each entry is:
+
+```json
+{
+  "identifier": "diagram",
+  "format": "dot",
+  "url": "file:///tmp/diagram.dot"
+}
+```
+
+- `identifier` names the artefact within the command result.
+- `format` identifies the file format, such as `dot`, `svg`, `csv`, `json`, or `gnuplot`.
+- `url` is a file URL pointing to the artefact.
+
+The current file-producing commands are:
+
+| Command | Artefacts |
+|---|---|
+| `new` | `design` / `poietic` |
+| `write-dot` | `diagram` / `dot` |
+| `export-svg` | `diagram` / `svg` |
+| `run` (CSV) | `simulation` / `csv` |
+| `run -f json` | `simulation` / `json` |
+| `run -f gnuplot` | `data` / `csv`, plus `chart_<name>` / `gnuplot` for each chart |
+
+With `--json`, file-producing commands require a file destination. `write-dot` and
+`export-svg` reject `--output -`; `run` has its own `--inline-result` mode for simulation
+data. Human output keeps the direct stdout workflow when no output path is given; when a
+file is written, the command prints the generated paths.
+
 ## Result Content
 
 The `content.kind` identifies the payload shape.
 
 | Command | Kind | Data |
 |---|---|---|
-| `new` | `artefact` | `identifier`, `format`, `url` |
 | `set-root` | `root_change` | `name`, optional `composite_id`, `changed` |
 | `info` | `design_info` | Metric key/value map |
 | `list composites`, `list versions` | `persistent_id_list` | `ids` |
@@ -154,9 +203,7 @@ The `content.kind` identifies the payload shape.
 | `metamodel` | `metamodel` | Encoded metamodel (`name`, `version`, traits, types, constraints, edge rules) |
 | `metamodel <object-type>` | `object_type` | Encoded object type |
 | `features` | `features` | `operators`, `functions`, `variables` |
-| `run` | `simulation` | file output: `path`, `format`; inline: `time_settings`, typed `columns` |
-| `write-dot` | `diagram` | `path`, `format` (`dot`) |
-| `export-svg` | `diagram` | `path`, `format` (`svg`) |
+| `run --json --inline-result` | `simulation` | `time_settings`, typed `columns` |
 | `edit auto-parameters` | `parameter_diagnostics` | `missing_unnamed` object IDs |
 | `edit undo`, `edit redo` | `history` | `action`, optional `history_head_id`, optional `main_composite_version_id` |
 | `edit prune-history` | `history` | `composite_id`, `kept`, `removed` |
@@ -236,20 +283,6 @@ column-oriented simulation document:
 Each column carries its `name`, its `type`, and its `values`. The type is
 `double` or `variant`. Variant columns use the standard encoded variant values.
 
-When `run --json --output <file>` is used, the result content instead identifies
-the written simulation file:
-
-```json
-{
-  "content": {
-    "kind": "simulation",
-    "data": {
-      "path": "result.csv",
-      "format": "csv"
-    }
-  }
-}
-```
-
-File results from `run`, `write-dot`, and `export-svg` identify the written file
-with `path` and `format`.
+With `--json --output <file>`, the simulation is written to the file and reported
+in `artefacts`; it is not embedded in `content`. Use `--inline-result` to include
+the simulation document in `content`.

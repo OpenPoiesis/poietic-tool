@@ -159,6 +159,9 @@ new design. The imported composite is set as main by default; use
 `--no-set-main` to leave it unrooted. No additional empty composite is created
 when importing.
 
+With `--json`, the created design file is reported in `artefacts` (identifier
+`design`, format `poietic`).
+
 Examples:
 
 ```bash
@@ -493,18 +496,18 @@ Output formats:
 - `csv`: Create a CSV file where columns represent either built-in variables
   (such as time) or the value of one simulation object (stock, flow, auxiliary).
   Column names are object or variable names. A row is a simulation step.
-- `gnuplot`: Create an output for chart objects, one gnuplot file per chart,
-  to be processed later by [gnuplot](http://gnuplot.info).
+- `gnuplot`: Create a directory containing `data.csv` and one gnuplot script per
+  chart, to be processed later by [gnuplot](http://gnuplot.info).
 - `json`: Create a column-oriented simulation document with `time_settings` and
   `columns`. Each column has `name`, `type`, and `values`. The type is `double`
   or `variant`; variant values use the standard variant encoding.
 
 With `--json`, `run` produces the standard structured command result. When the
-simulation is written to a file, the result carries `path` and `format`.
-With `--inline-result`, the result carries `time_settings` and
-typed `columns` directly. The `json` content format is independent of `--json`
-and can be written to a file or standard output like the other formats. See
-[Structured Output](StructuredOutput.md).
+simulation is written to files, the result lists those files in `artefacts`
+(with identifier, format, and file URL). With `--inline-result`, the result
+carries `time_settings` and typed `columns` directly in `content`. The `json`
+output format is independent of `--json` and can be written to a file or
+standard output like the other formats. See [Structured Output](StructuredOutput.md).
 
 
 ### Simulation Defaults
@@ -1009,9 +1012,10 @@ Options:
 - `--verbose`: Show detailed text output.
 - `--composite <composite>`: Composite or composite version ID.
 
-With `--json`, `--output <file>` is required and the result carries `path` and
-`format`. The content kind is `diagram`. Without `--output`, DOT is written to
-standard output.
+With `--json`, `--output <file>` is required and the result lists the written
+file in `artefacts` (identifier `diagram`, format `dot`). Without `--output`,
+DOT is written to standard output. When a file is written, the command prints a
+completion line with its path.
 
 Practical options:
 - Use `-l name` to display node name
@@ -1048,25 +1052,11 @@ Options:
 - `--composite <composite>`: Composite or composite version ID. Default: current main composite version.
 - `--pictograms <pictograms>`: File with pictogram collection.
 
-With `--json`, `--output <file>` is required and the result carries `path` and
-`format`. The content kind is `diagram`. Without `--output`, SVG is written to
-standard output.
+With `--json`, `--output <file>` is required and the result lists the written
+file in `artefacts` (identifier `diagram`, format `svg`). Without `--output`,
+SVG is written to standard output. When a file is written, the command prints a
+completion line with its path.
 
 Pictograms are created by the `pictogram` tool in the [Diagramming](https://github.com/openpoiesis/poietic-diagram))
 package.
-
-## Future
-
-The tool is currently using only one domain: PoieticFlows, however it serves two distinct
-purposes. One is model editing and the other is simulation or domain-specific
-functionality. It should be split into two tools, one part of the PoieticCore
-and the other part of PoieticFlows, or in the future, other packages with
-simulation capabilities.
-
-The nice to have commands and functionalities:
-
-- `repair` – attempt to repair a broken design or a design of older versions
-- `compare` or `diff` – compare two designs
-- `merge` merge two or more designs, with rules and conflict resolution
-- `edit change-type` – change object type
 
