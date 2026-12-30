@@ -3,6 +3,23 @@
 
 > This is in reverse chronological order – newest at the top.
 
+## Poietic v0.13.0
+
+Improvements to the machine and human output.
+
+**Breaking Changes:**
+
+Machine/Structured command results (`--json`):
+
+- new optional top-level `changes` – contains design changes from editing commands:
+  `edit add`, `edit set`, `edit unset`,
+  `edit connect`, `edit remove`, `edit layout`, `edit align`, and `import`.
+- new optional top-level `artifacts` with entries `identifier`, `format`, and `url` – list of
+  files produced commands. Used by `new`, `write-dot`, `export-svg` and `run`.
+- `content` is now optional.
+- Simulation data can be embedded in the JSON result with `run --json --inline-result`.
+- Structured content kinds and fields changed – refer to the documentation for full details.
+  
 ## Poietic v0.12.0
 
 Main topic: introduced concept of Composites and added unified structured output.
