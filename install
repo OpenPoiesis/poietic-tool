@@ -6,18 +6,60 @@
 #
 #     ~/.swiftpm/bin
 #
+# Resources are installed to the platform data directory:
+#
+#     macOS: ~/Library/Application Support/poietic
+#     Linux: $XDG_DATA_HOME/poietic (default ~/.local/share/poietic)
+#
 # Make sure the directory is in your PATH to use the tool.
 #
 
+set -e
+
+PACKAGE=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+SCRIPTS="$PACKAGE/Scripts"
 SWIFTPM_BIN=.swiftpm/bin
+NO_RESOURCES=
+
+usage() {
+    cat <<'EOF'
+Install the poietic tool.
+
+    install [--no-resources]
+
+OPTIONS
+
+    --no-resources  Install the binary only; leave existing resources untouched.
+
+    -h, --help      Show this message.
+
+EOF
+}
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --no-resources) NO_RESOURCES=1; shift ;;
+        -h|--help)      usage; exit 0 ;;
+        *)              echo "Error: unknown option: $1 (try --help)" >&2; exit 1 ;;
+    esac
+done
 
 if ! command -v swift >/dev/null 2>&1; then
     echo "Error: 'swift' command not found. Please install Swift."
     exit 1
 fi
 
+cd "$PACKAGE"
+
+swift build
 (swift package experimental-uninstall poietic 2> /dev/null) || true
 swift package experimental-install -c debug
+
+if [ -n "$NO_RESOURCES" ]; then
+    echo "install: skipping resource installation (--no-resources); existing resources left untouched"
+else
+    "$SCRIPTS/install-resources"
+fi
 
 if ! echo "$PATH" | grep --fixed-strings "$SWIFTPM_BIN" >/dev/null 2>&1; then
     echo "WARNING: The directory $HOME/$SWIFTPM_BIN does not seem to be in your PATH."

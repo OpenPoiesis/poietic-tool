@@ -1,0 +1,220 @@
+#!/bin/sh
+#
+#  install-resources – Install the tool's resources.
+#
+#  Script Sections:
+#
+#  1. Init
+#  2. Parse Arguments
+#  3. Read the Lock File
+#  4. Fetch the resources
+#  5. Validate
+#  6. Install
+#
+
+set -eu
+
+# 1. Init
+# ----------------------------------------------------------------
+
+SCRIPTS=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+DEST_DIR=""
+LOCK_FILE="$SCRIPTS/resources.lock"
+
+SOURCE_PATH=""
+SOURCE_ARCHIVE=""
+SOURCE_URL=""
+LOCK_URL=""
+INSTALL_DIRS=""
+REQUIRED=""
+
+die() { printf 'install-resources: %s\n' "$*" >&2; exit 1; }
+
+usage() {
+    cat <<'EOF'
+Install the tool resources from a distribution.
+
+    install-resources [--path DIR | --archive ARCHIVE | --url URL] [--dest DIR]
+
+With no source, the archive URL from resources.lock is used.
+
+OPTIONS
+
+    --path DIR         Install from DIR/dist/contents/ — a poietic-assets checkout.
+                       (Requires running Scripts/build-dist.sh in poietic-assets)
+
+    --archive ARCHIVE  Install from a local .tar.gz archive.
+
+    --url URL          Download and install from a .tar.gz archive URL.
+
+    --dest DIR         Resource root to install into. Default: platform data
+                       directory (macOS: ~/Library/Application Support/poietic;
+                       Linux: $XDG_DATA_HOME/poietic, default ~/.local/share/poietic).
+
+    -h, --help         This message.
+
+EOF
+}
+
+# 2. Parse Arguments
+# ----------------------------------------------------------------
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --path)     [ -n "$SOURCE_ARCHIVE$SOURCE_URL" ] && die "--path, --archive and --url are mutually exclusive"
+                    [ $# -ge 2 ] || die "--path needs an argument"
+                    SOURCE_PATH="$2"; shift 2 ;;
+        --archive)  [ -n "$SOURCE_PATH$SOURCE_URL" ] && die "--path, --archive and --url are mutually exclusive"
+                    [ $# -ge 2 ] || die "--archive needs an argument"
+                    SOURCE_ARCHIVE="$2"; shift 2 ;;
+        --url)      [ -n "$SOURCE_PATH$SOURCE_ARCHIVE" ] && die "--path, --archive and --url are mutually exclusive"
+                    [ $# -ge 2 ] || die "--url needs an argument"
+                    SOURCE_URL="$2"; shift 2 ;;
+        --dest)     [ $# -ge 2 ] || die "--dest needs an argument"
+                    DEST_DIR="$2"; shift 2 ;;
+        -h|--help)  usage; exit 0 ;;
+        *)          die "unknown option: $1  (try --help)" ;;
+    esac
+done
+
+# 3. Read the Lock File
+# ----------------------------------------------------------------
+[ -f "$LOCK_FILE" ] || die "missing $LOCK_FILE"
+
+linenumber=0
+while IFS= read -r line || [ -n "$line" ]; do
+    linenumber=$((linenumber + 1))
+
+    # drop comments, collapse blanks and trim
+    line=${line%%#*}
+    line=$(printf '%s' "$line" | tr -s '[:blank:]' ' ')
+    line=${line# }
+    line=${line% }
+    [ -n "$line" ] || continue
+
+    key=${line%% *}
+    value=${line#* }
+    [ "$value" = "$line" ] && value=""
+
+    case "$key" in
+        URL)        LOCK_URL="$value" ;;
+        DIR)        name="$value"
+                    [ -n "$name" ] || die "$LOCK_FILE:$linenumber: DIR needs a name"
+                    INSTALL_DIRS="$INSTALL_DIRS $name" ;;
+        REQUIRED)   [ -n "$value" ] || die "$LOCK_FILE:$linenumber: REQUIRED needs a path"
+                    REQUIRED="$REQUIRED $value" ;;
+        *)          die "$LOCK_FILE:$linenumber: unknown directive '$key'" ;;
+    esac
+done < "$LOCK_FILE"
+
+[ -n "$INSTALL_DIRS" ] || die "No DIRs – nothing to install"
+
+if [ -z "$SOURCE_PATH$SOURCE_ARCHIVE$SOURCE_URL" ]; then
+    SOURCE_URL="$LOCK_URL"
+fi
+[ -n "$SOURCE_PATH$SOURCE_ARCHIVE$SOURCE_URL" ] || \
+    die "$LOCK_FILE has no URL — pass --path, --archive or --url"
+
+if [ -z "$DEST_DIR" ]; then
+    case "$(uname -s)" in
+        Darwin)
+            DEST_DIR="$HOME/Library/Application Support/poietic"
+            ;;
+        Linux)
+            DEST_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/poietic"
+            ;;
+        *)
+            die "unsupported platform: $(uname -s) — pass --dest"
+            ;;
+    esac
+fi
+
+# 4. Fetch the resources
+# ----------------------------------------------------------------
+
+STAGE=""
+cleanup() {
+    [ -n "$STAGE" ] && [ -d "$STAGE" ] && rm -rf "$STAGE"
+    return 0
+}
+trap cleanup EXIT INT TERM
+
+STAGE=$(mktemp -d "${TMPDIR:-/tmp}/poietic-resources.XXXXXX") \
+    || die "unable to create a temporary directory"
+
+
+if [ -n "$SOURCE_PATH" ]; then
+    # Local Directory
+    # --------------------------------
+
+    [ -d "$SOURCE_PATH" ] || die "$SOURCE_PATH: no such directory"
+
+    # Convenience: accept assets root, dist/ and full dist/contents/
+    if [ -d "$SOURCE_PATH/dist/contents/notations" ]; then
+        DIST_ROOT="$SOURCE_PATH/dist/contents"
+    elif [ -d "$SOURCE_PATH/contents/notations" ] ; then
+        DIST_ROOT="$SOURCE_PATH/contents"
+    elif [ -d "$SOURCE_PATH/notations" ] ; then
+        DIST_ROOT="$SOURCE_PATH"
+    else
+        die "$SOURCE_PATH does not seem to contain expected resources. Run Scripts/build-dist.sh in poietic-assets first."
+    fi
+
+    echo "install-resources: installing from $DIST_ROOT"
+else
+    UNPACKED_ROOT="$STAGE/unpacked"
+    DIST_ROOT="$UNPACKED_ROOT/contents"
+    mkdir -p "$DIST_ROOT"
+
+    if [ -n "$SOURCE_ARCHIVE" ]; then
+        # Local Archive
+        # --------------------------------
+        [ -f "$SOURCE_ARCHIVE" ] || die "$SOURCE_ARCHIVE: no such file"
+        ARCHIVE="$SOURCE_ARCHIVE"
+    else
+        # Remote Archive
+        # --------------------------------
+        command -v curl >/dev/null 2>&1 || die "curl is required"
+
+        ARCHIVE="$STAGE/archive.tar.gz"
+        mkdir -p "$(dirname "$ARCHIVE")"
+
+        echo "install-resources: downloading archive from $SOURCE_URL"
+        curl -fsSL --retry 2 -o "$ARCHIVE" "$SOURCE_URL" \
+            || die "download failed: $SOURCE_URL"
+    fi
+
+    tar -xzf "$ARCHIVE" -C "$UNPACKED_ROOT"
+
+    if [ ! -d "$DIST_ROOT/notations" ]; then
+        die "the archive has no notations/ at its top level"
+    fi
+fi
+
+# 5. Validate
+# ----------------------------------------------------------------
+
+for item in ${INSTALL_DIRS:-}; do
+    source_dir="$DIST_ROOT/$item"
+    [ -d "$source_dir" ] || die "The source has no '$item'"
+done
+
+for path in $REQUIRED; do
+    [ -f "$DIST_ROOT/$path" ] \
+        || die "The source is missing required file: $path"
+done
+
+# 6. Install
+# ----------------------------------------------------------------
+
+for item in ${INSTALL_DIRS:-}; do
+    source_dir="$DIST_ROOT/$item"
+    dest_dir="$DEST_DIR/$item"
+    file_count=$(find "$source_dir" -type f | wc -l | tr -d ' ')
+
+    echo "install-resources: installing $item into $DEST_DIR ($file_count files)"
+
+    mkdir -p "$dest_dir"
+    find "$dest_dir" -mindepth 1 -maxdepth 1 -exec rm -rf -- {} +
+    cp -R "$source_dir"/. "$dest_dir"/
+done
