@@ -1,0 +1,20 @@
+# install-resources — which assets release the tool expects, and what it needs
+# from it.
+#
+# This file is the contract between poietic-tool and poietic-assets.
+#
+# Directives
+#
+#   URL       <url>             Location of the released poietic-assets archive.
+#   DIR       <name>            A resource directory to install from the archive.
+#                               It is read from ARCHIVE/<name>/ and written to
+#                               the tool's resource root as <name>/.
+#   REQUIRED  <path>            A file that must exist after installation,
+#                               relative to the resource root.
+#
+
+URL https://github.com/OpenPoiesis/poietic-assets/releases/download/v0.10/poietic-assets-v0.10.tar.gz
+
+DIR  notations
+
+REQUIRED  notations/StockFlow-Standard.json
