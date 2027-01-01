@@ -42,8 +42,12 @@ extension PoieticTool {
         @Option(name: [.customLong("composite")], help: "Composite or composite version ID. Default: current main composite version.")
         var compositeRef: String?
 
-        @Option(name: [.customLong("pictograms")], help: "File with pictogram collection")
-        var pictogramCollectionPath: String?
+        @Option(name: [.customLong("notation")], help: "Notation name or path to notation file")
+        var notationReference: String?
+
+        @Option(name: [.customLong("pictograms")], help: "File with pictogram collection [DEPRECATED]")
+        var pictogramsReference: String?
+
 
         typealias Value = Void
 
@@ -55,30 +59,14 @@ extension PoieticTool {
             try session.setVersion(compositeRef)
             let world = session.world
             
-            let pictograms: PictogramCollection
-            if let path = pictogramCollectionPath {
-                infoPrint("Loading pictograms from \(path)")
-                pictograms = try loadPictograms(path: path)
-            }
-            else {
-                pictograms = PictogramCollection()
-            }
-        
-            // TODO: Move somewhere more appropriate
-            let scaledPictos = pictograms.pictograms.map { $0.scaled(pictogramScale) }
-            pictograms.pictograms = scaledPictos
+            let originalNotation = try loadNotation(notationReference ?? pictogramsReference)
+            let notation = originalNotation.scaled(pictogramScale: pictogramScale)
             
             infoPrint("Exporting to: \(outputPath == "-" ? "standard output" : outputPath)")
             infoPrint("Creating diagram...")
 
             // 1. Configure the notation
             //
-            let notation = Notation(
-                pictograms: pictograms.pictograms,
-                defaultPictogramName: "Unknown",
-                connectorGlyphs: DefaultStockFlowConnectorGlyphs,
-                defaultConnectorGlyphName: "default"
-            )
             world.setSingleton(notation)
 
             // 2. Update the world
@@ -156,10 +144,69 @@ extension PoieticTool {
     }
 }
 
-func loadPictograms(path: String) throws -> PictogramCollection {
-    let url = URL(fileURLWithPath: path)
-    let data = try Data(contentsOf: url)
-    let decoder = JSONDecoder()
-    let collection = try decoder.decode(PictogramCollection.self, from: data)
-    return collection
+
+/// Load notation from reference.
+///
+/// Reference can be:
+///
+/// - full path or URL to a notation file
+/// - notation name within resources directory
+///
+func loadNotation(_ ref: String?) throws -> Notation {
+    var url: URL?
+    if let ref {
+        let manager = FileManager()
+        if manager.fileExists(atPath: ref) {
+            url = URL(filePath: ref)
+        }
+        else if let dir = ResourceDirectory.find(),
+                let found = dir.url(forResource: ref,
+                                    extension: ResourceDirectory.NotationExtension,
+                                    directory: ResourceDirectory.NotationsDirectory)
+        {
+            url = found
+        }
+        else {
+            throw ToolError.resourceError(ResourceError(kind: .notFound,
+                                                        path: ref,
+                                                        root: nil))
+        }
+    }
+    else if let dir = ResourceDirectory.find(),
+            let found = dir.url(forResource: ResourceDirectory.DefaultNotationName,
+                                extension: ResourceDirectory.NotationExtension,
+                                directory: ResourceDirectory.NotationsDirectory)
+    {
+        url = found
+    }
+    else {
+        url = nil
+    }
+    
+    
+    if let url {
+        infoPrint("Loading notation from \(url.path())")
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        }
+        catch {
+            throw ToolError.resourceError(ResourceError(kind: .unreadable(details: error.localizedDescription),
+                                                        path: url.path(),
+                                                        root: nil))
+        }
+        let decoder = JSONDecoder()
+        let collection = try decoder.decode(PictogramCollection.self, from: data)
+        let notation = Notation(
+            pictograms: collection.pictograms,
+            defaultPictogramName: "Unknown",
+            connectorGlyphs: DefaultStockFlowConnectorGlyphs,
+            defaultConnectorGlyphName: "default"
+        )
+        return notation
+    }
+    else {
+        infoPrint("Using built-in default notation (might not match desired output)")
+        return Notation()
+    }
 }

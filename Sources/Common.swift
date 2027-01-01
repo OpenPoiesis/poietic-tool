@@ -28,6 +28,9 @@ enum ToolError: Error, CustomStringConvertible {
     case designReaderError(RawDesignReaderError, URL?)
     case designLoaderError(DesignLoaderError, URL?)
     case unableToWrite(URL, any Error)
+
+    // Resource Errors
+    case resourceError(ResourceError)
     
     // Design errors
     // Three levels of errors: structural integrity -> metamodel -> domain
@@ -75,7 +78,9 @@ enum ToolError: Error, CustomStringConvertible {
             return "Internal error: \(message)"
         case .internalSystemError(let error):
             return "Internal systems error: \(error)"
-            
+        case .resourceError(let error):
+            return "Resource error: \(error.description)"
+
         case .malformedLocation(let value):
             return "Malformed location: \(value)"
         case .unableToSaveDesign(let value):
@@ -181,6 +186,8 @@ enum ToolError: Error, CustomStringConvertible {
             return "Check whether the location is correct and that you have permissions for writing."
         case .unableToWrite(_, _):
             return nil
+        case .resourceError(_):
+            return "Verify whether resource exists and is valid. Verify installation of resources from Poietic Assets"
 
         case .structuralIntegrity(_):
             return "Unfortunately the only way is to inspect the database. You can try jq tool (third party) to perform surgery"
